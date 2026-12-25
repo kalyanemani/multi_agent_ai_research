@@ -141,41 +141,43 @@ st.markdown(
       }
       section.main button[kind="secondary"]:hover { background: #E3F1F1 !important; }
 
-      /* Sidebar — Rich Dark Teal + 100% Visible Crisp White Headers & Labels + Always-Visible Scrollbar */
+      /* Sidebar — Rich Dark Teal + 100% Visible Crisp White Headers & Labels + Single Always-Visible Scrollbar */
       section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #062226 0%, #0B3B40 55%, #0F4C54 100%) !important;
         border-right: 1px solid #165B63;
         height: 100vh !important;
-        overflow-y: scroll !important;
-        scrollbar-width: thin;
-        scrollbar-color: #2DD4BF rgba(255,255,255,0.10);
+        overflow: hidden !important;
       }
-      section[data-testid="stSidebar"] > div:first-child,
-      section[data-testid="stSidebar"] [data-testid="stSidebarContent"],
-      section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-        overflow-y: auto !important;
+      section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        height: 100vh !important;
         max-height: 100vh !important;
-        padding-top: 1.4rem !important;
-        padding-bottom: 2.5rem !important;
+        overflow-y: scroll !important;
+        overflow-x: hidden !important;
+        scrollbar-gutter: stable;
         scrollbar-width: thin;
-        scrollbar-color: #2DD4BF rgba(255,255,255,0.10);
+        scrollbar-color: #2DD4BF rgba(6, 34, 38, 0.75);
       }
-      section[data-testid="stSidebar"]::-webkit-scrollbar,
+      section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+        padding: 0.5rem 1rem 0 1rem !important;
+        min-height: 2rem !important;
+      }
+      section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        padding-top: 0.5rem !important;
+        padding-bottom: 3rem !important;
+        overflow: visible !important;
+      }
       section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar {
         width: 9px;
       }
-      section[data-testid="stSidebar"]::-webkit-scrollbar-track,
       section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar-track {
         background: rgba(6, 34, 38, 0.75);
         border-radius: 6px;
       }
-      section[data-testid="stSidebar"]::-webkit-scrollbar-thumb,
       section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar-thumb {
         background: #2DD4BF;
         border-radius: 6px;
         border: 2px solid #0B3B40;
       }
-      section[data-testid="stSidebar"]::-webkit-scrollbar-thumb:hover,
       section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar-thumb:hover {
         background: #5EEAD4;
       }

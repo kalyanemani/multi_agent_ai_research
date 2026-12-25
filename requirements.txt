@@ -33,3 +33,17 @@ reportlab==4.4.1
 # Testing
 pytest==8.3.5
 pytest-asyncio==0.25.3
+
+# =============================================================================
+# Local Ollama Models (NOT pip packages — do not uncomment!)
+# Accessed over HTTP via httpx==0.28.1 (no extra SDK required).
+#
+# Tested versions:
+#   bge-m3:latest   (566.7M, F16 GGUF, 1024-dim dense embeddings for ChromaDB Hybrid RAG)
+#     -> ollama pull bge-m3
+#   qwen2.5:3b      (3.1B, Q4_K_M GGUF, default local zero-cost chat/agent LLM)
+#     -> ollama pull qwen2.5:3b
+#
+# Note: If Ollama or bge-m3 is not installed, the app automatically falls back to
+# BM25 lexical search (bm25_fallback) and the grounded fallback engine.
+# =============================================================================

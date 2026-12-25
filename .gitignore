@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local runtime state
+data/*.db
+data/*.db-wal
+data/*.db-shm
+knowledge_base/chroma_db/
+outputs/reports/*.md
+outputs/reports/*.json
+!outputs/reports/.gitkeep
+
+# Secrets & IDE
+.env
+.vscode/
+.idea/
+.pytest_cache/

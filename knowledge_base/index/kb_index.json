@@ -1,0 +1,901 @@
+{
+  "documents": [
+    {
+      "doc_id": "DOC-01",
+      "title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "authors": "Literature Synthesis: Lewis et al. (2020), Gao et al. (2023), Es et al. (2024)",
+      "year": 2024,
+      "page_count": 5,
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "section_count": 5,
+      "source_file": "DOC-01_RAG_Architectures_and_Evaluation.pdf"
+    },
+    {
+      "doc_id": "DOC-02",
+      "title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "authors": "Literature Synthesis: Wei et al. (2022), Wang et al. (2023), Yao et al. (2023), Snell et al. (2024)",
+      "year": 2024,
+      "page_count": 5,
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "section_count": 5,
+      "source_file": "DOC-02_Reasoning_Models_and_Test_Time_Compute.pdf"
+    },
+    {
+      "doc_id": "DOC-03",
+      "title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "authors": "Literature Synthesis: Dao et al. (2022), Ainslie et al. (2023), Liu et al. (2023)",
+      "year": 2024,
+      "page_count": 5,
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "section_count": 5,
+      "source_file": "DOC-03_Transformer_Attention_and_Long_Context_Scaling.pdf"
+    },
+    {
+      "doc_id": "DOC-04",
+      "title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "authors": "Literature Synthesis: Yao et al. (2023), Anthropic MCP Specification (2024-2025)",
+      "year": 2025,
+      "page_count": 5,
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "section_count": 5,
+      "source_file": "DOC-04_Agentic_Tool_Use_and_MCP.pdf"
+    },
+    {
+      "doc_id": "DOC-05",
+      "title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+      "authors": "Benchmark Study A: Patel, Morales & Chen (Synthesis Record for Local KB)",
+      "year": 2024,
+      "page_count": 4,
+      "topics": [
+        "long-context",
+        "RAG",
+        "enterprise QA",
+        "comparison",
+        "F1",
+        "synthesis",
+        "multi-document",
+        "benchmark"
+      ],
+      "stance_tags": [
+        "pro-long-context",
+        "conflict-pair-A"
+      ],
+      "section_count": 4,
+      "source_file": "DOC-05_EnterpriseQA_2024_LongContext_Wins.pdf"
+    },
+    {
+      "doc_id": "DOC-06",
+      "title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+      "authors": "Benchmark Study B: Takahashi, Lindholm & Gupta (Synthesis Record for Local KB)",
+      "year": 2025,
+      "page_count": 4,
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "long-context",
+        "enterprise QA",
+        "comparison",
+        "faithfulness",
+        "cost",
+        "latency",
+        "benchmark"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "conflict-pair-B"
+      ],
+      "section_count": 4,
+      "source_file": "DOC-06_FaithfulBench_2025_HybridRAG_Wins.pdf"
+    }
+  ],
+  "sections": [
+    {
+      "doc_id": "DOC-01",
+      "doc_title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "section_id": "SEC-1.1",
+      "section_title": "1. Evolution from Naive RAG to Modular RAG",
+      "content": "Retrieval-Augmented Generation (RAG) Architectures and Eva\nPage 1\nDOCUMENT ID: DOC-01 \u007f YEAR: 2024 \u007f TAGS: pro-hybrid-rag, evaluation\nRetrieval-Augmented Generation (RAG) Architectures\nand Evaluation Frameworks\nAuthors / Basis: Literature Synthesis: Lewis et al. (2020), Gao et al. (2023), Es et al. (2024)\nTopics: RAG, hybrid retrieval, BM25, dense embeddings, reranking, RAGAS, faithfulness, chunking\nAbstract. Retrieval-Augmented Generation (RAG) grounds Large Language Models (LLMs) in external,\nverifiable corpora to reduce parametric hallucinations and enable real-time knowledge updates. This survey\nreviews Naive, Advanced, and Modular RAG paradigms, hybrid sparse-dense retrieval with Reciprocal Rank\nFusion (RRF), cross-encoder reranking, chunking granularity, and automated faithfulness evaluation\nframeworks such as RAGAS and TruLens.\n[DOC-01 | SEC-1.1]\n1. Evolution from Naive RAG to Modular RAG\nStandard parametric LLMs encode world knowledge within model weights during pretraining, making updates\ncostly and provenance opaque. Lewis et al. (2020) introduced Retrieval-Augmented Generation (RAG),\ncoupling a dense passage retriever (DPR) with a sequence-to-sequence generator via marginalization over\ntop-K retrieved passages.\nNaive RAG follows a linear retrieve-read pipeline: user query embedding, approximate nearest neighbor\n(ANN) lookup, prompt concatenation, and generation. While simple, naive RAG exhibits three\nwell-documented failure modes: low retrieval precision when queries contain exact identifiers or acronyms,\nlow recall due to suboptimal chunk boundaries, and generator failure to ignore distracting passages.\nAdvanced RAG introduces pre-retrieval optimization (query rewriting, HyDE hypothetical document\nembeddings, multi-query expansion) and post-retrieval optimization (cross-encoder reranking, contextual\ncompression, lost-in-the-middle reordering). Modular RAG further decomposes indexing, routing, iterative\nretrieval, self-reflection (Self-RAG), and verification into interchangeable components.\nParadigm\nKey Mechanism\nPrimary Gain\nMain Overhead\nNaive RAG\nSingle dense top-K + prompt concat\nFast baseline deployment\nMisses lexical matches & multi-hop links\nAdvanced RAG\nQuery rewrite + hybrid + reranking\n+14% to +22% recall@10\nExtra 80-220 ms reranker latency\nModular RAG\nAdaptive routing + iterative critique\nHandles complex synthesis & refusal\nHigher orchestration complexity\nSection Analytical Note (SEC-1.1): Evidence cited from this section must preserve document identifier\nDOC-01, section code SEC-1.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-01 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Lewis et al., NeurIPS 2020 (arXiv:2005.11401); Gao et al., 2023 (arXiv:2312.10997)",
+      "key_findings": [],
+      "references": [
+        "Lewis et al., NeurIPS 2020 (arXiv:2005.11401)",
+        "Gao et al., 2023 (arXiv:2312.10997)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-01",
+      "doc_title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "section_id": "SEC-1.2",
+      "section_title": "2. Hybrid Retrieval: Combining Sparse BM25 and Dense Bi-Encoders",
+      "content": "Retrieval-Augmented Generation (RAG) Architectures and Eva\nPage 2\n[DOC-01 | SEC-1.2]\n2. Hybrid Retrieval: Combining Sparse BM25 and Dense Bi-Encoders\nDense bi-encoder embeddings (e.g., BGE-M3, E5, OpenAI text-embedding models) capture semantic\nparaphrases and conceptual similarity well, but frequently struggle with out-of-vocabulary terms, error codes,\nproduct identifiers, chemical formulas, and exact citations.\nSparse lexical retrieval using Okapi BM25 scores term frequency saturation and inverse document frequency\n(IDF), excelling at exact keyword precision. Production RAG systems consistently combine both retrievers\nusing Reciprocal Rank Fusion (RRF): RRF(d) = sum over rankers r of 1 / (k + rank_r(d)), typically with\nsmoothing constant k = 60.\nIn comparative evaluations across technical documentation and enterprise QA corpora, hybrid BM25 + dense\nretrieval with RRF improves recall@5 by 11% to 19% over dense-only retrieval and by 16% to 24% over\nBM25-only retrieval. Adding a cross-encoder reranker over the top 30-50 fused candidates lifts nDCG@10 by\nan additional 8% to 15%.\nKey Empirical Takeaway: Hybrid BM25 + dense retrieval fused via RRF (k=60) paired with cross-encoder\nreranking is the strongest single-stage production retrieval baseline, lifting recall@5 by 11-19% over\ndense-only lookup.\nSection Analytical Note (SEC-1.2): Evidence cited from this section must preserve document identifier\nDOC-01, section code SEC-1.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-01 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Robertson & Zaragoza, 2009 (Okapi BM25); Cormack et al., SIGIR 2009 (RRF)",
+      "key_findings": [
+        "Hybrid BM25 + dense retrieval fused via RRF (k=60) paired with cross-encoder reranking is the strongest single-stage production retrieval baseline, lifting recall@5 by 11-19% over dense-only lookup."
+      ],
+      "references": [
+        "Robertson & Zaragoza, 2009 (Okapi BM25)",
+        "Cormack et al., SIGIR 2009 (RRF)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-01",
+      "doc_title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "section_id": "SEC-1.3",
+      "section_title": "3. Chunking Strategies and Parent-Document Context",
+      "content": "Retrieval-Augmented Generation (RAG) Architectures and Eva\nPage 3\n[DOC-01 | SEC-1.3]\n3. Chunking Strategies and Parent-Document Context\nChunking directly governs both retrieval precision and answer completeness. Overly small chunks (64-128\ntokens) isolate facts cleanly but sever cross-sentence pronouns, table headers, and conditional caveats.\nOverly large chunks (1024-2048 tokens) preserve narrative context but dilute vector representations and\ncrowd the LLM context window with irrelevant paragraphs.\nEmpirical ablation studies indicate that structure-aware chunking (splitting along Markdown/HTML headings,\nsection boundaries, and table limits) paired with 300-512 token windows and 10-15% overlap yields a strong\nprecision-context tradeoff. Hierarchical parent-child indexing searches fine-grained child chunks (150-250\ntokens) for high match accuracy, then expands to the parent section (600-1200 tokens) when passing context\nto the generator.\nContextual retrieval further prepends a concise document-and-section header (title, doc_id, section path,\ndate) to each chunk prior to embedding and BM25 indexing, mitigating the common failure where an isolated\nparagraph references 'the proposed model' without naming the paper.\nSection Analytical Note (SEC-1.3): Evidence cited from this section must preserve document identifier\nDOC-01, section code SEC-1.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-01 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Gao et al., 2023 (arXiv:2312.10997)",
+      "key_findings": [],
+      "references": [
+        "Gao et al., 2023 (arXiv:2312.10997)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-01",
+      "doc_title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "section_id": "SEC-1.4",
+      "section_title": "4. Automated Evaluation: RAGAS, Citation Faithfulness, and Failure Diagnostics",
+      "content": "Retrieval-Augmented Generation (RAG) Architectures and Eva\nPage 4\n[DOC-01 | SEC-1.4]\n4. Automated Evaluation: RAGAS, Citation Faithfulness, and Failure\nDiagnostics\nEvaluating RAG requires separating retriever quality from generator quality\u2014otherwise fluent hallucinations\nmask poor retrieval. Modern frameworks such as RAGAS (Es et al., 2024) decompose evaluation along four\ncore axes: Context Precision (are relevant chunks ranked highest?), Context Recall (were all gold facts\nretrieved?), Faithfulness (are all generated claims entailed by retrieved context?), and Answer Relevancy\n(does the answer address the prompt?).\nFaithfulness is typically measured by decomposing the generated answer into atomic factual statements and\nverifying each statement against the retrieved context via natural language inference (NLI) or a constrained\nverifier LLM. Faithfulness = (# supported atomic claims) / (total atomic claims). Systems targeting regulated\nor research workflows typically require faithfulness >= 0.90 and explicit abstention when supporting context is\nabsent.\nCrucially, citation accuracy (do inline citations actually support the exact claim they annotate?) must be\nchecked separately from overall answer correctness. Studies of deployed RAG systems observe that 12% to\n27% of fluent answers include at least one misattributed or over-generalized citation unless audited by an\nindependent verifier or Critic stage.\nMetric\nComponent Evaluated\nComputation Method\nProduction Target\nContext Precision\nRetriever + Reranker\nWeighted precision of relevant ranks\n>= 0.80\nContext Recall\nRetriever + Chunking\nFraction of gold statements covered\n>= 0.85\nFaithfulness\nGenerator Grounding\nSupported claims / total claims\n>= 0.90\nCitation Accuracy\nVerifier / Critic\nEntailed inline citations / total\n>= 0.92\nSection Analytical Note (SEC-1.4): Evidence cited from this section must preserve document identifier\nDOC-01, section code SEC-1.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-01 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Es et al., EACL 2024 (RAGAS, arXiv:2309.15217)",
+      "key_findings": [],
+      "references": [
+        "Es et al., EACL 2024 (RAGAS, arXiv:2309.15217)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "page_range": "p.4"
+    },
+    {
+      "doc_id": "DOC-01",
+      "doc_title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+      "section_id": "SEC-1.5",
+      "section_title": "5. Abstention, Knowledge Gaps, and Limitations",
+      "content": "Retrieval-Augmented Generation (RAG) Architectures and Eva\nPage 5\n[DOC-01 | SEC-1.5]\n5. Abstention, Knowledge Gaps, and Limitations\nOne of the highest-impact safety controls in production RAG is calibrated abstention: declining to answer\nwhen retrieved context falls below a minimum lexical/semantic relevance score or lacks entailed evidence.\nWithout explicit abstention prompts and verifier checks, instruction-tuned LLMs frequently fall back to\nparametric memory even when asked to answer 'only from the provided context'.\nKnown limitations of RAG systems include error propagation from stale or contradictory source documents,\ndifficulty answering global corpus-wide aggregation questions ('list all exceptions across 1,000 contracts'),\nand vulnerability to prompt injection embedded inside untrusted retrieved documents. Defenses include\nseparating read-only retrieval from write actions, schema-validating extracted claims, and escalating\nconflicting sources to human reviewers.\nSection Analytical Note (SEC-1.5): Evidence cited from this section must preserve document identifier\nDOC-01, section code SEC-1.5, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-01 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Asai et al., ICLR 2024 (Self-RAG, arXiv:2310.11511)",
+      "key_findings": [],
+      "references": [
+        "Asai et al., ICLR 2024 (Self-RAG, arXiv:2310.11511)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "evaluation"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "BM25",
+        "dense embeddings",
+        "reranking",
+        "RAGAS",
+        "faithfulness",
+        "chunking"
+      ],
+      "page_range": "p.5"
+    },
+    {
+      "doc_id": "DOC-02",
+      "doc_title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "section_id": "SEC-2.1",
+      "section_title": "1. Chain-of-Thought Prompting and Emergent Multi-Step Reasoning",
+      "content": "Chain-of-Thought, Structured Reasoning, and Test-Time Comp\nPage 1\nDOCUMENT ID: DOC-02 \u007f YEAR: 2024 \u007f TAGS: reasoning, verification\nChain-of-Thought, Structured Reasoning, and Test-Time\nCompute Scaling\nAuthors / Basis: Literature Synthesis: Wei et al. (2022), Wang et al. (2023), Yao et al. (2023), Snell et al. (2024)\nTopics: chain-of-thought, reasoning, test-time compute, tree-of-thoughts, self-consistency, PRM, reflection\nAbstract. Scaling inference-time (test-time) computation has emerged as a complementary paradigm to\npretraining parameter scaling. This review covers Chain-of-Thought (CoT) prompting, self-consistency\ndecoding, Tree-of-Thoughts (ToT) search, Process Reward Models (PRMs), and compute-optimal allocation\nbetween smaller models with verification versus larger single-pass models.\n[DOC-02 | SEC-2.1]\n1. Chain-of-Thought Prompting and Emergent Multi-Step Reasoning\nWei et al. (2022) demonstrated that providing intermediate natural-language reasoning steps in few-shot\nprompts\u2014Chain-of-Thought (CoT)\u2014substantially improves arithmetic, symbolic, and commonsense\nreasoning accuracy on sufficiently capable LLMs. Rather than forcing the model to compute a multi-hop\nanswer in a single forward pass, CoT allocates additional sequential tokens as working scratchpad memory.\nKojima et al. (2022) showed that zero-shot CoT triggers ('Let us think step by step') elicit structured\ndecomposition without curated exemplars, though few-shot or schema-constrained decomposition remains\nfar more reliable for automated pipelines where downstream code parses outputs into strict JSON.\nCritically, CoT reasoning traces are not guaranteed to be faithful explanations of internal model activations.\nPost-hoc rationalization occurs when a model commits to a biased conclusion early and fabricates plausible\nsupporting steps. Therefore, CoT must be paired with external grounding tools and independent verification\nrather than trusted on fluency alone.\nSection Analytical Note (SEC-2.1): Evidence cited from this section must preserve document identifier\nDOC-02, section code SEC-2.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-02 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Wei et al., NeurIPS 2022 (arXiv:2201.11903); Kojima et al., NeurIPS 2022 (arXiv:2205.11916)",
+      "key_findings": [],
+      "references": [
+        "Wei et al., NeurIPS 2022 (arXiv:2201.11903)",
+        "Kojima et al., NeurIPS 2022 (arXiv:2205.11916)"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-02",
+      "doc_title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "section_id": "SEC-2.2",
+      "section_title": "2. Self-Consistency and Majority Voting Over Reasoning Paths",
+      "content": "Chain-of-Thought, Structured Reasoning, and Test-Time Comp\nPage 2\n[DOC-02 | SEC-2.2]\n2. Self-Consistency and Majority Voting Over Reasoning Paths\nSelf-consistency (Wang et al., 2023) replaces greedy single-path CoT decoding by sampling N diverse\nreasoning chains at moderate temperature (e.g., T = 0.6 to 0.8) and selecting the final answer receiving the\nmost votes across independent paths. This exploits the insight that complex problems often admit multiple\nvalid derivation routes converging on the same answer, whereas flawed paths scatter across wrong answers.\nAcross GSM8K and StrategyQA benchmarks, self-consistency yields +5% to +17% accuracy gains over\ngreedy CoT. Its primary drawback is linear token cost scaling (N times inference tokens and latency), and it\ncannot fix systematic blind spots where the model lacks source facts or holds a shared misconception across\nall samples.\nSection Analytical Note (SEC-2.2): Evidence cited from this section must preserve document identifier\nDOC-02, section code SEC-2.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-02 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Wang et al., ICLR 2023 (arXiv:2203.11171)",
+      "key_findings": [],
+      "references": [
+        "Wang et al., ICLR 2023 (arXiv:2203.11171)"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-02",
+      "doc_title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "section_id": "SEC-2.3",
+      "section_title": "3. Search-Based Reasoning: Tree-of-Thoughts and Deliberate Critique",
+      "content": "Chain-of-Thought, Structured Reasoning, and Test-Time Comp\nPage 3\n[DOC-02 | SEC-2.3]\n3. Search-Based Reasoning: Tree-of-Thoughts and Deliberate Critique\nLinear CoT cannot easily backtrack once an early assumption fails. Tree-of-Thoughts (ToT; Yao et al., 2023)\nmodels problem solving as search over coherent intermediate thought states using breadth-first search (BFS)\nor depth-first search (DFS) guided by explicit self-evaluation heuristics.\nIn multi-agent architectures, deliberate generate-critique-revise loops approximate bounded search: a\nGenerator/Researcher produces an artifact, an independent Critic audits individual steps against rubrics or\nground-truth evidence, and targeted revisions fix detected defects. Empirical work (Shinn et al., Reflexion\n2023) shows iterative verbal feedback improves multi-step tasks significantly when grounded in external\nsignals (tests, compiler errors, retrieved citations) \u2014 whereas ungrounded self-critique without external\nfeedback often degrades or oscillates.\nMethod\nSearch Structure\nExternal Signal Needed?\nTypical Failure Mode\nGreedy CoT\nSingle linear chain\nNo\nEarly error cascades\nSelf-Consistency\nN parallel linear chains\nOptional (voting)\nHigh cost; shared misconception\nTree-of-Thoughts\nBFS/DFS tree with pruning\nEvaluator heuristic\nExponential blowup without caps\nGrounded Critique Loop\nBounded revise-verify FSM\nYes (tools/KB/tests)\nInfinite loops if no max_iterations\nSection Analytical Note (SEC-2.3): Evidence cited from this section must preserve document identifier\nDOC-02, section code SEC-2.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-02 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Yao et al., NeurIPS 2023 (arXiv:2305.10601); Shinn et al., NeurIPS 2023 (arXiv:2303.11366)",
+      "key_findings": [],
+      "references": [
+        "Yao et al., NeurIPS 2023 (arXiv:2305.10601)",
+        "Shinn et al., NeurIPS 2023 (arXiv:2303.11366)"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-02",
+      "doc_title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "section_id": "SEC-2.4",
+      "section_title": "4. Process Reward Models (PRMs) vs Outcome Reward Models (ORMs)",
+      "content": "Chain-of-Thought, Structured Reasoning, and Test-Time Comp\nPage 4\n[DOC-02 | SEC-2.4]\n4. Process Reward Models (PRMs) vs Outcome Reward Models (ORMs)\nOutcome Reward Models (ORMs) score only the final answer, rewarding lucky guesses derived from flawed\nintermediate steps. Process Reward Models (PRMs; Lightman et al., 2023) score each reasoning step\nindependently, localizing the exact step where an error or unsupported leap enters the derivation.\nIn research review systems, a Critic Agent auditing claim-by-claim citation entailment acts as a lightweight\nsymbolic-plus-LLM PRM: instead of merely rating the final essay, it inspects every atomic claim, flags invalid\nor missing citations, and outputs structured revision directives tied to specific claim IDs.\nSection Analytical Note (SEC-2.4): Evidence cited from this section must preserve document identifier\nDOC-02, section code SEC-2.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-02 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Lightman et al., 2023 (Let's Verify Step by Step, arXiv:2305.20050)",
+      "key_findings": [],
+      "references": [
+        "Lightman et al., 2023 (Let's Verify Step by Step, arXiv:2305.20050)"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "page_range": "p.4"
+    },
+    {
+      "doc_id": "DOC-02",
+      "doc_title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+      "section_id": "SEC-2.5",
+      "section_title": "5. Compute-Optimal Scaling and Practical Iteration Budgets",
+      "content": "Chain-of-Thought, Structured Reasoning, and Test-Time Comp\nPage 5\n[DOC-02 | SEC-2.5]\n5. Compute-Optimal Scaling and Practical Iteration Budgets\nSnell et al. (2024) demonstrated that under fixed FLOPs budgets, allocating test-time compute\nadaptively\u2014spending more revision/verification steps on hard prompts and fewer on easy prompts\u2014can\nallow smaller models (1B-8B parameters) to match or surpass significantly larger models (14x parameter\ncount) on structured reasoning benchmarks.\nHowever, diminishing returns set in quickly. Beyond 2 to 3 critique-revision cycles, token cost rises sharply\nwhile hallucination recovery plateaus unless new external evidence is introduced. Production multi-agent\norchestrators therefore enforce hard iteration caps (typically max_revisions = 2 or 3) and escalate unresolved\nlow-confidence outputs to human reviewers rather than looping indefinitely.\nSection Analytical Note (SEC-2.5): Evidence cited from this section must preserve document identifier\nDOC-02, section code SEC-2.5, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-02 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Snell et al., 2024 (Scaling LLM Test-Time Compute Optimally, arXiv:2408.03314)",
+      "key_findings": [],
+      "references": [
+        "Snell et al., 2024 (Scaling LLM Test-Time Compute Optimally, arXiv:2408.03314)"
+      ],
+      "stance_tags": [
+        "reasoning",
+        "verification"
+      ],
+      "topics": [
+        "chain-of-thought",
+        "reasoning",
+        "test-time compute",
+        "tree-of-thoughts",
+        "self-consistency",
+        "PRM",
+        "reflection"
+      ],
+      "page_range": "p.5"
+    },
+    {
+      "doc_id": "DOC-03",
+      "doc_title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "section_id": "SEC-3.1",
+      "section_title": "1. Quadratic Attention Bottlenecks and FlashAttention IO-Awareness",
+      "content": "Transformer Attention, KV Cache Efficiency, and Long-Conte\nPage 1\nDOCUMENT ID: DOC-03 \u007f YEAR: 2024 \u007f TAGS: long-context-limits, efficiency\nTransformer Attention, KV Cache Efficiency, and\nLong-Context Degradation\nAuthors / Basis: Literature Synthesis: Dao et al. (2022), Ainslie et al. (2023), Liu et al. (2023)\nTopics: transformer, attention, KV cache, GQA, FlashAttention, long context, lost in the middle, RoPE\nAbstract. Extending Transformer context windows to 128k-1M+ tokens requires overcoming quadratic\nattention complexity and linear KV cache memory growth. This document examines FlashAttention,\nGrouped-Query Attention (GQA), Rotary Position Embeddings (RoPE), and empirical retrieval degradation\nphenomena including the 'Lost in the Middle' effect and multi-hop reasoning decay at long context lengths.\n[DOC-03 | SEC-3.1]\n1. Quadratic Attention Bottlenecks and FlashAttention IO-Awareness\nStandard scaled dot-product self-attention computes an N x N attention matrix for sequence length N,\nyielding O(N^2) FLOPs and naive O(N^2) high-bandwidth memory (HBM) reads/writes. For long contexts,\nmemory bandwidth\u2014not raw tensor compute\u2014becomes the dominant bottleneck during both prefill and\ndecode phases.\nFlashAttention (Dao et al., 2022; FlashAttention-2, 2023) tiles Q, K, and V blocks inside fast GPU SRAM and\ncomputes softmax online via running rescaling statistics, avoiding materializing the full N x N attention matrix\nin HBM. This delivers exact attention outputs with 2x to 4x wall-clock speedup and O(N) auxiliary memory.\nSection Analytical Note (SEC-3.1): Evidence cited from this section must preserve document identifier\nDOC-03, section code SEC-3.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-03 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Dao et al., NeurIPS 2022 (arXiv:2205.14135); Dao, ICLR 2024 (arXiv:2307.08691)",
+      "key_findings": [],
+      "references": [
+        "Dao et al., NeurIPS 2022 (arXiv:2205.14135)",
+        "Dao, ICLR 2024 (arXiv:2307.08691)"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-03",
+      "doc_title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "section_id": "SEC-3.2",
+      "section_title": "2. KV Cache Compression: MQA, GQA, and Multi-Head Latent Attention",
+      "content": "Transformer Attention, KV Cache Efficiency, and Long-Conte\nPage 2\n[DOC-03 | SEC-3.2]\n2. KV Cache Compression: MQA, GQA, and Multi-Head Latent Attention\nDuring autoregressive decoding, previously computed Key (K) and Value (V) projections are cached to\nprevent recomputation. For a 70B-class model at 128k tokens in FP16 with standard Multi-Head Attention\n(MHA), KV cache memory alone can exceed 160 GB per request, severely capping serving concurrency.\nMulti-Query Attention (MQA) shares a single K/V head across all query heads, minimizing cache size but\nsometimes degrading reasoning quality. Grouped-Query Attention (GQA; Ainslie et al., 2023) shares K/V\nheads across groups of G query heads (commonly 8 KV heads for 64 Q heads), retaining nearly full MHA\nquality while cutting KV memory by 8x. DeepSeek's Multi-Head Latent Attention (MLA) further projects K/V\ninto a compact low-rank latent vector for additional compression.\nAttention Variant\nKV Heads\nRelative KV Cache Size\nQuality Retention\nStandard MHA\nH (same as Q)\n1.0x (baseline)\n100% baseline\nGrouped-Query (GQA-8)\nH / 8\n0.125x (8x smaller)\n~99% of MHA\nMulti-Query (MQA)\n1\n1 / H\n95-98%; minor drop on complex QA\nSliding Window + Sink\nBounded W\nO(W) constant\nStrong locally; forgets distant facts\nSection Analytical Note (SEC-3.2): Evidence cited from this section must preserve document identifier\nDOC-03, section code SEC-3.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-03 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Ainslie et al., EMNLP 2023 (GQA, arXiv:2305.13245)",
+      "key_findings": [],
+      "references": [
+        "Ainslie et al., EMNLP 2023 (GQA, arXiv:2305.13245)"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-03",
+      "doc_title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "section_id": "SEC-3.3",
+      "section_title": "3. Rotary Position Embeddings (RoPE) and Context Extension",
+      "content": "Transformer Attention, KV Cache Efficiency, and Long-Conte\nPage 3\n[DOC-03 | SEC-3.3]\n3. Rotary Position Embeddings (RoPE) and Context Extension\nRoPE encodes relative token distances by rotating query and key vectors in 2D complex subspaces. When\nextrapolated beyond the pretraining length, attention logits destabilize. Techniques such as Position\nInterpolation (PI), NTK-aware scaling, and YaRN rescale rotational frequencies selectively, allowing models\npretrained at 4k-8k tokens to extend to 32k-128k tokens with minimal continued pretraining.\nHowever, synthetic context-window advertising ('1M context supported') measures the technical ability to run\nforward passes without crashing\u2014not uniform reasoning fidelity across all token positions.\nSection Analytical Note (SEC-3.3): Evidence cited from this section must preserve document identifier\nDOC-03, section code SEC-3.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-03 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Su et al., 2021 (RoFormer, arXiv:2104.09864); Peng et al., ICLR 2024 (YaRN, arXiv:2309.00071)",
+      "key_findings": [],
+      "references": [
+        "Su et al., 2021 (RoFormer, arXiv:2104.09864)",
+        "Peng et al., ICLR 2024 (YaRN, arXiv:2309.00071)"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-03",
+      "doc_title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "section_id": "SEC-3.4",
+      "section_title": "4. The 'Lost in the Middle' Effect and Effective Context Length",
+      "content": "Transformer Attention, KV Cache Efficiency, and Long-Conte\nPage 4\n[DOC-03 | SEC-3.4]\n4. The 'Lost in the Middle' Effect and Effective Context Length\nLiu et al. (2023) systematically evaluated multi-document QA and key-value retrieval across context positions\nand uncovered a pronounced U-shaped performance curve: models recall facts reliably when placed at the\nvery beginning (primacy bias) or very end (recency bias) of the prompt, but suffer accuracy drops of 15 to 30\npercentage points when critical evidence sits in the middle of a long context.\nFollow-up benchmarks (RULER, BABILong) confirm that effective reasoning length lags advertised window\nsize significantly. Even models achieving near-100% single-fact Needle-in-a-Haystack scores frequently drop\nsharply on multi-hop aggregation, temporal tracking, and contradiction detection once distractor tokens\nexceed 32k to 64k tokens.\nKey Empirical Takeaway: Models exhibit a 15-30 percentage point accuracy drop when key evidence sits\nin the middle of long prompts ('Lost in the Middle'), and multi-hop reasoning degrades substantially past\n32k-64k effective tokens.\nSection Analytical Note (SEC-3.4): Evidence cited from this section must preserve document identifier\nDOC-03, section code SEC-3.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-03 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Liu et al., TACL 2024 (Lost in the Middle, arXiv:2307.03172); Hsieh et al., 2024 (RULER, arXiv:2404.06654)",
+      "key_findings": [
+        "Models exhibit a 15-30 percentage point accuracy drop when key evidence sits in the middle of long prompts ('Lost in the Middle'), and multi-hop reasoning degrades substantially past 32k-64k effective tokens."
+      ],
+      "references": [
+        "Liu et al., TACL 2024 (Lost in the Middle, arXiv:2307.03172)",
+        "Hsieh et al., 2024 (RULER, arXiv:2404.06654)"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "page_range": "p.4"
+    },
+    {
+      "doc_id": "DOC-03",
+      "doc_title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+      "section_id": "SEC-3.5",
+      "section_title": "5. Implications for Prompt Design and Retrieval Budgets",
+      "content": "Transformer Attention, KV Cache Efficiency, and Long-Conte\nPage 5\n[DOC-03 | SEC-3.5]\n5. Implications for Prompt Design and Retrieval Budgets\nBecause both cost (prefill tokens) and reasoning reliability depend on signal-to-noise ratio in the prompt,\nengineering best practice prioritizes compact, high-relevance evidence sets rather than indiscriminate context\nstuffing. Placing the highest-ranked retrieved passages at the start and end of the context window\u2014and\nstripping boilerplate navigation text\u2014measurably mitigates positional decay.\nWhere exhaustive recall over large archives is required, hybrid architectures combining targeted retrieval with\nbounded synthesis loops offer predictable latency and auditable per-claim citations.\nSection Analytical Note (SEC-3.5): Evidence cited from this section must preserve document identifier\nDOC-03, section code SEC-3.5, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-03 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Liu et al., TACL 2024",
+      "key_findings": [],
+      "references": [
+        "Liu et al., TACL 2024"
+      ],
+      "stance_tags": [
+        "long-context-limits",
+        "efficiency"
+      ],
+      "topics": [
+        "transformer",
+        "attention",
+        "KV cache",
+        "GQA",
+        "FlashAttention",
+        "long context",
+        "lost in the middle",
+        "RoPE"
+      ],
+      "page_range": "p.5"
+    },
+    {
+      "doc_id": "DOC-04",
+      "doc_title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "section_id": "SEC-4.1",
+      "section_title": "1. From ReAct Loops to Explicit Multi-Agent State Machines",
+      "content": "Agentic Tool Use, ReAct Orchestration, and the Model Conte\nPage 1\nDOCUMENT ID: DOC-04 \u007f YEAR: 2025 \u007f TAGS: mcp, agent-architecture, safety\nAgentic Tool Use, ReAct Orchestration, and the Model\nContext Protocol (MCP)\nAuthors / Basis: Literature Synthesis: Yao et al. (2023), Anthropic MCP Specification (2024-2025)\nTopics: MCP, Model Context Protocol, JSON-RPC, stdio, agents, ReAct, human-in-the-loop, state machine,\nreliability\nAbstract. Reliable multi-agent AI systems require standardized tool connectivity, strict schema validation,\nleast-privilege read/write separation, bounded state machines, and persistent human-in-the-loop (HITL)\ngovernance. This paper reviews ReAct agent loops, the Model Context Protocol (MCP) client-server\narchitecture over JSON-RPC 2.0, failure recovery patterns, and checkpointed workflow persistence.\n[DOC-04 | SEC-4.1]\n1. From ReAct Loops to Explicit Multi-Agent State Machines\nReAct (Yao et al., 2023) interleaves natural-language reasoning traces with executable tool actions and\nenvironment observations. While flexible, unconstrained single-agent ReAct loops suffer from tool\nhallucination, infinite retry loops, and uncontrolled side effects in production environments.\nProduction systems replace open-ended loops with explicit Finite State Machines (FSMs) separating\nspecialized agent roles: Planner (task decomposition & tool selection), Researcher (read-only evidence\ncollection), Critic (independent verification & contradiction detection), and Reporter (synthesis only after\nverification passes). Every state transition is explicitly enumerated, logged, and bounded by hard iteration\nand call budgets.\nSection Analytical Note (SEC-4.1): Evidence cited from this section must preserve document identifier\nDOC-04, section code SEC-4.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-04 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Yao et al., ICLR 2023 (ReAct, arXiv:2210.03629)",
+      "key_findings": [],
+      "references": [
+        "Yao et al., ICLR 2023 (ReAct, arXiv:2210.03629)"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-04",
+      "doc_title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "section_id": "SEC-4.2",
+      "section_title": "2. Model Context Protocol (MCP) Architecture and Transports",
+      "content": "Agentic Tool Use, ReAct Orchestration, and the Model Conte\nPage 2\n[DOC-04 | SEC-4.2]\n2. Model Context Protocol (MCP) Architecture and Transports\nThe Model Context Protocol (MCP) standardizes how AI agent hosts discover and invoke external tools,\nresources, and prompts across process boundaries\u2014replacing ad-hoc function wrappers with a strict\nclient-server contract built on JSON-RPC 2.0.\nAn MCP Host creates an MCP Client that connects to one or more standalone MCP Servers over supported\ntransports: stdio (standard input/output between host and spawned subprocess, ideal for local secure tooling)\nor Streamable HTTP / SSE (for remote services). During initialization, the client performs protocol handshake\n(`initialize`), dynamically discovers available tools and their JSON Schemas (`tools/list`), validates arguments,\nand executes calls via `tools/call`.\nCrucially, simply renaming ordinary Python functions as 'MCP tools' fails the architectural purpose of MCP:\ngenuine isolation requires separate server processes, protocol serialization, dynamic schema discovery, and\nvalidated error propagation.\nMCP Layer\nResponsibility\nKey Protocol Methods\nHost / Orchestrator\nControls FSM, agent prompts, HITL gates, retries\nSpawns MCP Client; enforces budgets\nMCP Client\nTransport session, schema validation, timeout handling\ninitialize, tools/list, tools/call\nMCP Server\nExposes isolated tools & authoritative guards\nJSON-RPC 2.0 handlers, Pydantic schemas\nTransport (stdio)\nProcess-isolated bidirectional message framing\nstdin/stdout newline-delimited JSON\nSection Analytical Note (SEC-4.2): Evidence cited from this section must preserve document identifier\nDOC-04, section code SEC-4.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-04 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Anthropic, Model Context Protocol Specification (2024-11-05 / 2025)",
+      "key_findings": [],
+      "references": [
+        "Anthropic, Model Context Protocol Specification (2024-11-05 / 2025)"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-04",
+      "doc_title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "section_id": "SEC-4.3",
+      "section_title": "3. Least-Privilege Read/Write Separation and Approval Gating",
+      "content": "Agentic Tool Use, ReAct Orchestration, and the Model Conte\nPage 3\n[DOC-04 | SEC-4.3]\n3. Least-Privilege Read/Write Separation and Approval Gating\nAgentic security distinguishes side-effect-free READ tools (search, fetch document, list metadata) from\nstateful WRITE tools (publish report, send email, modify database, create ticket). Read tools may execute\nautonomously under bounded retries; write tools carrying external or irreversible impact must be gated\nbehind explicit human-in-the-loop (HITL) approval.\nDefense-in-depth enforces publish approval in TWO places: (1) inside the Orchestrator FSM (which refuses\nto transition to PUBLISHING without an approved gate), AND (2) inside the MCP Server itself (where\n`save_research_report` validates a persisted `approval_id` against the local SQLite database and rejects\nunapproved writes even if invoked directly).\nSection Analytical Note (SEC-4.3): Evidence cited from this section must preserve document identifier\nDOC-04, section code SEC-4.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-04 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: OWASP Top 10 for LLM Applications (2025) - Excessive Agency",
+      "key_findings": [],
+      "references": [
+        "OWASP Top 10 for LLM Applications (2025) - Excessive Agency"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-04",
+      "doc_title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "section_id": "SEC-4.4",
+      "section_title": "4. Failure Recovery, Timeouts, Retries, and Malformed Outputs",
+      "content": "Agentic Tool Use, ReAct Orchestration, and the Model Conte\nPage 4\n[DOC-04 | SEC-4.4]\n4. Failure Recovery, Timeouts, Retries, and Malformed Outputs\nReal-world MCP tool calls and local free-tier LLMs exhibit transient faults: subprocess stalls, network\ntimeouts, malformed JSON payloads, and schema violations. Resilient orchestrators implement four layered\ndefenses:\n(a) Per-call async timeouts preventing indefinite hangs; (b) bounded exponential backoff retries for transient\nerrors while failing fast on permanent schema/permission errors; (c) structured output validation via Pydantic\npaired with an automatic JSON-repair retry prompt when an LLM emits malformed JSON; and (d) graceful\ndegradation to explicit FAILED or AWAITING_APPROVAL states with complete trace preservation rather\nthan unhandled process crashes.\nKey Empirical Takeaway: Defense-in-depth requires read/write tool separation, server-side approval_id\nverification on write tools, per-call timeouts with bounded exponential retries, and Pydantic JSON-repair\nretries on malformed LLM outputs.\nSection Analytical Note (SEC-4.4): Evidence cited from this section must preserve document identifier\nDOC-04, section code SEC-4.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-04 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Nygard, Release It! (Circuit Breakers & Bounded Retries)",
+      "key_findings": [
+        "Defense-in-depth requires read/write tool separation, server-side approval_id verification on write tools, per-call timeouts with bounded exponential retries, and Pydantic JSON-repair retries on malformed LLM outputs."
+      ],
+      "references": [
+        "Nygard, Release It! (Circuit Breakers & Bounded Retries)"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "page_range": "p.4"
+    },
+    {
+      "doc_id": "DOC-04",
+      "doc_title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+      "section_id": "SEC-4.5",
+      "section_title": "5. Persistent HITL Workflows and Crash-Safe Resumption",
+      "content": "Agentic Tool Use, ReAct Orchestration, and the Model Conte\nPage 5\n[DOC-04 | SEC-4.5]\n5. Persistent HITL Workflows and Crash-Safe Resumption\nHuman review takes minutes to hours\u2014far longer than an in-memory HTTP request. Storing workflow\ncheckpoints, agent artifacts, tool logs, transition history, and approval requests in an ACID local database\n(e.g., SQLite with WAL mode) ensures paused workflows survive application restarts cleanly.\nWhen a reviewer clicks Approve, Reject, or Request Changes in the UI, the orchestrator reloads the\ncheckpointed run state from SQLite, verifies the transition against ALLOWED_TRANSITIONS, records\nreviewer commentary in the audit trail, and resumes execution from the exact paused node without repeating\ncompleted read work.\nSection Analytical Note (SEC-4.5): Evidence cited from this section must preserve document identifier\nDOC-04, section code SEC-4.5, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-04 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: LangGraph & Durable Execution Patterns (2024)",
+      "key_findings": [],
+      "references": [
+        "LangGraph & Durable Execution Patterns (2024)"
+      ],
+      "stance_tags": [
+        "mcp",
+        "agent-architecture",
+        "safety"
+      ],
+      "topics": [
+        "MCP",
+        "Model Context Protocol",
+        "JSON-RPC",
+        "stdio",
+        "agents",
+        "ReAct",
+        "human-in-the-loop",
+        "state machine",
+        "reliability"
+      ],
+      "page_range": "p.5"
+    },
+    {
+      "doc_id": "DOC-05",
+      "doc_title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+      "section_id": "SEC-5.1",
+      "section_title": "1. Study Design and Enterprise Corpus Scope",
+      "content": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLM\nPage 1\nDOCUMENT ID: DOC-05 \u007f YEAR: 2024 \u007f TAGS: pro-long-context, conflict-pair-A\nEnterpriseQA-2024 Benchmark: Why Long-Context\nFrontier LLMs Outperform Chunked RAG\nAuthors / Basis: Benchmark Study A: Patel, Morales & Chen (Synthesis Record for Local KB)\nTopics: long-context, RAG, enterprise QA, comparison, F1, synthesis, multi-document, benchmark\nAbstract. STANCE A (FAVORS LONG-CONTEXT OVER RAG): EnterpriseQA-2024 evaluates full-document\nlong-context prompting (128k window) against standard chunked RAG pipelines across 320 multi-document\nenterprise synthesis queries. The study reports that long-context frontier LLMs outperform chunked RAG by\n+7.7 F1 points (84.2% vs 76.5% F1), eliminate retrieval indexing drift, and significantly reduce pipeline\nengineering complexity.\n[DOC-05 | SEC-5.1]\n1. Study Design and Enterprise Corpus Scope\nEnterpriseQA-2024 benchmarked 320 real-world analytical questions drawn from corporate policy manuals,\nengineering RFCs, and vendor compliance binders ranging from 40k to 110k tokens per bundle. Questions\nrequired cross-referencing clauses separated by dozens of pages\u2014such as reconciling an addendum with an\nearlier master specification.\nTwo pipeline configurations were compared under identical answer rubrics: (1) Chunked RAG using fixed\n512-token chunks, dense BGE embeddings, top-12 retrieval, and a frontier LLM generator; and (2) Pure\nLong-Context Prompting passing the entire unchunked document bundle directly into a 128k-context frontier\nLLM.\nSection Analytical Note (SEC-5.1): Evidence cited from this section must preserve document identifier\nDOC-05, section code SEC-5.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-05 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling.",
+      "key_findings": [],
+      "references": [
+        "Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling."
+      ],
+      "stance_tags": [
+        "pro-long-context",
+        "conflict-pair-A"
+      ],
+      "topics": [
+        "long-context",
+        "RAG",
+        "enterprise QA",
+        "comparison",
+        "F1",
+        "synthesis",
+        "multi-document",
+        "benchmark"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-05",
+      "doc_title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+      "section_id": "SEC-5.2",
+      "section_title": "2. Primary Finding: Long-Context LLMs Outperform Chunked RAG by +7.7 F1",
+      "content": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLM\nPage 2\n[DOC-05 | SEC-5.2]\n2. Primary Finding: Long-Context LLMs Outperform Chunked RAG by +7.7 F1\nCONTRADICTION TARGET A: On multi-document enterprise QA, pure long-context frontier LLMs achieved\n84.2% F1 accuracy compared to 76.5% F1 for chunked RAG\u2014a statistically significant advantage of +7.7 F1\npoints (p < 0.01). On global synthesis tasks ('identify all policy exceptions across documents'), the gap\nwidened to +14.3 F1 points (81.8% vs 67.5%).\nError analysis revealed that 63% of RAG failures occurred BEFORE generation: chunking severed\ncross-references, table footnotes, and definitional headers, preventing the top-K retriever from surfacing\nnecessary premise passages. Long-context prompting eliminated this retrieval ceiling entirely by allowing\nself-attention to inspect every document simultaneously.\nTask Category\nLong-Context LLM (128k)\nChunked RAG (top-12)\nDelta (LC - RAG)\nOverall Enterprise QA (F1)\n84.2%\n76.5%\n+7.7% (favors Long-Context)\nGlobal Synthesis / Exceptions\n81.8%\n67.5%\n+14.3% (favors Long-Context)\nCross-Doc Reconciliation\n83.0%\n74.2%\n+8.8% (favors Long-Context)\nSingle-Fact Lookup\n88.1%\n87.4%\n+0.7% (tie)\nKey Empirical Takeaway: EnterpriseQA-2024 concludes that long-context frontier LLMs outperform\nchunked RAG for multi-document enterprise QA (84.2% vs 76.5% F1), arguing teams should prefer\nlong-context prompting over RAG for corpora under 128k tokens.\nSection Analytical Note (SEC-5.2): Evidence cited from this section must preserve document identifier\nDOC-05, section code SEC-5.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-05 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)",
+      "key_findings": [
+        "EnterpriseQA-2024 concludes that long-context frontier LLMs outperform chunked RAG for multi-document enterprise QA (84.2% vs 76.5% F1), arguing teams should prefer long-context prompting over RAG for corpora under 128k tokens."
+      ],
+      "references": [
+        "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+      ],
+      "stance_tags": [
+        "pro-long-context",
+        "conflict-pair-A"
+      ],
+      "topics": [
+        "long-context",
+        "RAG",
+        "enterprise QA",
+        "comparison",
+        "F1",
+        "synthesis",
+        "multi-document",
+        "benchmark"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-05",
+      "doc_title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+      "section_id": "SEC-5.3",
+      "section_title": "3. Operational Simplicity and Maintenance Advantages",
+      "content": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLM\nPage 3\n[DOC-05 | SEC-5.3]\n3. Operational Simplicity and Maintenance Advantages\nBeyond raw accuracy, EnterpriseQA-2024 highlights dramatic maintenance savings for long-context\narchitectures: eliminating vector databases, embedding version migrations, chunk-size tuning, and reranker\nhosting reduced operational engineering hours by an estimated 58% over six months.\nWhen source documents fit within context caches (prompt caching), recurring queries against a static policy\nbundle achieved amortized input costs roughly 2.1x higher than RAG\u2014a premium the authors argue is\njustified by higher accuracy and fewer silent retrieval omissions.\nSection Analytical Note (SEC-5.3): Evidence cited from this section must preserve document identifier\nDOC-05, section code SEC-5.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-05 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)",
+      "key_findings": [],
+      "references": [
+        "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+      ],
+      "stance_tags": [
+        "pro-long-context",
+        "conflict-pair-A"
+      ],
+      "topics": [
+        "long-context",
+        "RAG",
+        "enterprise QA",
+        "comparison",
+        "F1",
+        "synthesis",
+        "multi-document",
+        "benchmark"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-05",
+      "doc_title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+      "section_id": "SEC-5.4",
+      "section_title": "4. Methodological Caveats Noted by Study A",
+      "content": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLM\nPage 4\n[DOC-05 | SEC-5.4]\n4. Methodological Caveats Noted by Study A\nThe authors explicitly note three limitations: (1) their RAG baseline used dense-only retrieval with fixed\n512-token chunks and NO BM25 hybrid fusion or cross-encoder reranking; (2) corpus bundles were capped\nat 110k tokens and did not test multi-million-token enterprise archives; and (3) citation-level faithfulness\nverification was graded manually on a 50-question subset rather than across all 320 items.\nSection Analytical Note (SEC-5.4): Evidence cited from this section must preserve document identifier\nDOC-05, section code SEC-5.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-05 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)",
+      "key_findings": [],
+      "references": [
+        "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+      ],
+      "stance_tags": [
+        "pro-long-context",
+        "conflict-pair-A"
+      ],
+      "topics": [
+        "long-context",
+        "RAG",
+        "enterprise QA",
+        "comparison",
+        "F1",
+        "synthesis",
+        "multi-document",
+        "benchmark"
+      ],
+      "page_range": "p.4"
+    },
+    {
+      "doc_id": "DOC-06",
+      "doc_title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+      "section_id": "SEC-6.1",
+      "section_title": "1. Direct Replication Critique and Benchmark Design",
+      "content": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pur\nPage 1\nDOCUMENT ID: DOC-06 \u007f YEAR: 2025 \u007f TAGS: pro-hybrid-rag, conflict-pair-B\nFaithfulBench-2025: Why Chunked Hybrid RAG\nOutperforms Pure Long-Context LLMs\nAuthors / Basis: Benchmark Study B: Takahashi, Lindholm & Gupta (Synthesis Record for Local KB)\nTopics: RAG, hybrid retrieval, long-context, enterprise QA, comparison, faithfulness, cost, latency, benchmark\nAbstract. STANCE B (FAVORS CHUNKED HYBRID RAG OVER LONG-CONTEXT): FaithfulBench-2025\nevaluates chunked hybrid RAG (BM25 + dense RRF + cross-encoder reranking) against pure 128k\nlong-context frontier LLMs on 500 enterprise multi-document QA tasks including noisy distractors and strict\ncitation audits. The study directly contradicts EnterpriseQA-2024, finding that chunked hybrid RAG outperforms\npure long-context by +14.6 F1 points (88.7% vs 74.1% F1), with 6.4x lower token cost and 3.8x faster\ntime-to-first-token (TTFT).\n[DOC-06 | SEC-6.1]\n1. Direct Replication Critique and Benchmark Design\nFaithfulBench-2025 investigates whether the long-context superiority claimed by EnterpriseQA-2024\n(DOC-05) holds under realistic enterprise conditions: larger noisy document pools (80k to 220k tokens with\noutdated drafts), strict inline citation verification, and a modern hybrid RAG baseline rather than a naive\ndense-only retriever.\nThe hybrid RAG pipeline combined structure-aware hierarchical chunking (400-token child chunks with\nparent expansion), BM25 + BGE-M3 dense retrieval fused via RRF (k=60), and a cross-encoder reranker\ndelivering the top 8 high-precision passages to the identical frontier LLM.\nSection Analytical Note (SEC-6.1): Evidence cited from this section must preserve document identifier\nDOC-06, section code SEC-6.1, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-06 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling.",
+      "key_findings": [],
+      "references": [
+        "Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling."
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "conflict-pair-B"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "long-context",
+        "enterprise QA",
+        "comparison",
+        "faithfulness",
+        "cost",
+        "latency",
+        "benchmark"
+      ],
+      "page_range": "p.1"
+    },
+    {
+      "doc_id": "DOC-06",
+      "doc_title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+      "section_id": "SEC-6.2",
+      "section_title": "2. Primary Finding: Hybrid RAG Outperforms Long-Context by +14.6 F1",
+      "content": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pur\nPage 2\n[DOC-06 | SEC-6.2]\n2. Primary Finding: Hybrid RAG Outperforms Long-Context by +14.6 F1\nCONTRADICTION TARGET B: Directly contradicting EnterpriseQA-2024 (which reported 84.2% vs 76.5%\nfavoring long-context), FaithfulBench-2025 reports that chunked hybrid RAG achieves 88.7% F1 and 93.4%\ncitation faithfulness compared to only 74.1% F1 and 71.8% citation faithfulness for pure long-context\nprompting (+14.6 F1 favoring chunked RAG, p < 0.001).\nDiagnostic analysis attributed long-context degradation to two mechanisms already documented in\nTransformer literature (DOC-03): the 'Lost in the Middle' positional bias when relevant clauses sit deep inside\n100k+ token bundles, and distractor contamination from superseded policy versions that RAG's metadata\nfiltering and reranking cleanly excluded.\nEvaluation Metric\nChunked Hybrid RAG\nPure Long-Context LLM\nDelta (RAG - LC)\nOverall Enterprise QA (F1)\n88.7%\n74.1%\n+14.6% (favors Hybrid RAG)\nCitation Faithfulness\n93.4%\n71.8%\n+21.6% (favors Hybrid RAG)\nAvg Token Cost / Query\n$0.011\n$0.070\n6.4x lower cost with RAG\nTime-to-First-Token (TTFT)\n0.62 s\n2.36 s\n3.8x faster with RAG\nKey Empirical Takeaway: FaithfulBench-2025 directly contradicts EnterpriseQA-2024: chunked hybrid\nRAG beats pure long-context frontier LLMs on enterprise multi-document QA (88.7% vs 74.1% F1) and\ncitation faithfulness (93.4% vs 71.8%), at 6.4x lower cost and 3.8x lower TTFT.\nSection Analytical Note (SEC-6.2): Evidence cited from this section must preserve document identifier\nDOC-06, section code SEC-6.2, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-06 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: FaithfulBench-2025 Comparative Evaluation (Local KB Study B)",
+      "key_findings": [
+        "FaithfulBench-2025 directly contradicts EnterpriseQA-2024: chunked hybrid RAG beats pure long-context frontier LLMs on enterprise multi-document QA (88.7% vs 74.1% F1) and citation faithfulness (93.4% vs 71.8%), at 6.4x lower cost and 3.8x lower TTFT."
+      ],
+      "references": [
+        "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "conflict-pair-B"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "long-context",
+        "enterprise QA",
+        "comparison",
+        "faithfulness",
+        "cost",
+        "latency",
+        "benchmark"
+      ],
+      "page_range": "p.2"
+    },
+    {
+      "doc_id": "DOC-06",
+      "doc_title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+      "section_id": "SEC-6.3",
+      "section_title": "3. Cost, Latency, and Auditability Economics",
+      "content": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pur\nPage 3\n[DOC-06 | SEC-6.3]\n3. Cost, Latency, and Auditability Economics\nEven with provider prompt caching, dynamic multi-user enterprise queries that combine shifting permissions\n(RBAC) across documents cannot efficiently share a single giant KV cache. Hybrid RAG enforces\ndocument-level access control at retrieval time BEFORE tokens enter the LLM, preventing unauthorized\ncontext exposure while cutting average token cost by 6.4x and TTFT by 3.8x.\nPer-chunk citation pointers (`doc_id`, `section_id`, `page_range`) also allow automated Critic verification to\ncheck every claim directly against a 400-token source span\u2014something impractical to audit reliably across\n128k unindexed tokens.\nSection Analytical Note (SEC-6.3): Evidence cited from this section must preserve document identifier\nDOC-06, section code SEC-6.3, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-06 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: FaithfulBench-2025 Comparative Evaluation (Local KB Study B)",
+      "key_findings": [],
+      "references": [
+        "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "conflict-pair-B"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "long-context",
+        "enterprise QA",
+        "comparison",
+        "faithfulness",
+        "cost",
+        "latency",
+        "benchmark"
+      ],
+      "page_range": "p.3"
+    },
+    {
+      "doc_id": "DOC-06",
+      "doc_title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+      "section_id": "SEC-6.4",
+      "section_title": "4. Reconciling the Contradiction: When Might Either Approach Win?",
+      "content": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pur\nPage 4\n[DOC-06 | SEC-6.4]\n4. Reconciling the Contradiction: When Might Either Approach Win?\nFaithfulBench-2025 concludes that chunked hybrid RAG is strongly preferable for production enterprise QA\nwith strict faithfulness, latency, and RBAC requirements\u2014and explicitly flags that EnterpriseQA-2024's\nopposite verdict stemmed from comparing long-context against a weak dense-only RAG baseline on a clean,\nsmaller corpus (<110k tokens).\nNevertheless, genuine disagreement persists on small, tightly coupled single-bundle synthesis tasks\n('compare every subtle tone change across two contracts totaling 40k tokens'), suggesting a hybrid decision\npolicy\u2014or human escalation when benchmarks conflict\u2014rather than a blanket rule.\nSection Analytical Note (SEC-6.4): Evidence cited from this section must preserve document identifier\nDOC-06, section code SEC-6.4, and its printed page number. Automated Critics evaluating claims drawn\nfrom DOC-06 should check whether caveats, baseline configurations, or contradicting studies in sibling\ndocuments alter applicability.\nReferences: FaithfulBench-2025 Comparative Evaluation (Local KB Study B); Cross-reference: DOC-05 EnterpriseQA-2024",
+      "key_findings": [],
+      "references": [
+        "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)",
+        "Cross-reference: DOC-05 EnterpriseQA-2024"
+      ],
+      "stance_tags": [
+        "pro-hybrid-rag",
+        "conflict-pair-B"
+      ],
+      "topics": [
+        "RAG",
+        "hybrid retrieval",
+        "long-context",
+        "enterprise QA",
+        "comparison",
+        "faithfulness",
+        "cost",
+        "latency",
+        "benchmark"
+      ],
+      "page_range": "p.4"
+    }
+  ]
+}

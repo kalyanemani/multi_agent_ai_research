@@ -1,0 +1,390 @@
+[
+  {
+    "doc_id": "DOC-01",
+    "filename": "DOC-01_RAG_Architectures_and_Evaluation.pdf",
+    "title": "Retrieval-Augmented Generation (RAG) Architectures and Evaluation Frameworks",
+    "authors": "Literature Synthesis: Lewis et al. (2020), Gao et al. (2023), Es et al. (2024)",
+    "year": 2024,
+    "topics": [
+      "RAG",
+      "hybrid retrieval",
+      "BM25",
+      "dense embeddings",
+      "reranking",
+      "RAGAS",
+      "faithfulness",
+      "chunking"
+    ],
+    "stance_tags": [
+      "pro-hybrid-rag",
+      "evaluation"
+    ],
+    "abstract": "Retrieval-Augmented Generation (RAG) grounds Large Language Models (LLMs) in external, verifiable corpora to reduce parametric hallucinations and enable real-time knowledge updates. This survey reviews Naive, Advanced, and Modular RAG paradigms, hybrid sparse-dense retrieval with Reciprocal Rank Fusion (RRF), cross-encoder reranking, chunking granularity, and automated faithfulness evaluation frameworks such as RAGAS and TruLens.",
+    "expected_sections": [
+      {
+        "section_id": "SEC-1.1",
+        "title": "1. Evolution from Naive RAG to Modular RAG",
+        "key_findings": [],
+        "references": [
+          "Lewis et al., NeurIPS 2020 (arXiv:2005.11401)",
+          "Gao et al., 2023 (arXiv:2312.10997)"
+        ]
+      },
+      {
+        "section_id": "SEC-1.2",
+        "title": "2. Hybrid Retrieval: Combining Sparse BM25 and Dense Bi-Encoders",
+        "key_findings": [
+          "Hybrid BM25 + dense retrieval fused via RRF (k=60) paired with cross-encoder reranking is the strongest single-stage production retrieval baseline, lifting recall@5 by 11-19% over dense-only lookup."
+        ],
+        "references": [
+          "Robertson & Zaragoza, 2009 (Okapi BM25)",
+          "Cormack et al., SIGIR 2009 (RRF)"
+        ]
+      },
+      {
+        "section_id": "SEC-1.3",
+        "title": "3. Chunking Strategies and Parent-Document Context",
+        "key_findings": [],
+        "references": [
+          "Gao et al., 2023 (arXiv:2312.10997)"
+        ]
+      },
+      {
+        "section_id": "SEC-1.4",
+        "title": "4. Automated Evaluation: RAGAS, Citation Faithfulness, and Failure Diagnostics",
+        "key_findings": [],
+        "references": [
+          "Es et al., EACL 2024 (RAGAS, arXiv:2309.15217)"
+        ]
+      },
+      {
+        "section_id": "SEC-1.5",
+        "title": "5. Abstention, Knowledge Gaps, and Limitations",
+        "key_findings": [],
+        "references": [
+          "Asai et al., ICLR 2024 (Self-RAG, arXiv:2310.11511)"
+        ]
+      }
+    ]
+  },
+  {
+    "doc_id": "DOC-02",
+    "filename": "DOC-02_Reasoning_Models_and_Test_Time_Compute.pdf",
+    "title": "Chain-of-Thought, Structured Reasoning, and Test-Time Compute Scaling",
+    "authors": "Literature Synthesis: Wei et al. (2022), Wang et al. (2023), Yao et al. (2023), Snell et al. (2024)",
+    "year": 2024,
+    "topics": [
+      "chain-of-thought",
+      "reasoning",
+      "test-time compute",
+      "tree-of-thoughts",
+      "self-consistency",
+      "PRM",
+      "reflection"
+    ],
+    "stance_tags": [
+      "reasoning",
+      "verification"
+    ],
+    "abstract": "Scaling inference-time (test-time) computation has emerged as a complementary paradigm to pretraining parameter scaling. This review covers Chain-of-Thought (CoT) prompting, self-consistency decoding, Tree-of-Thoughts (ToT) search, Process Reward Models (PRMs), and compute-optimal allocation between smaller models with verification versus larger single-pass models.",
+    "expected_sections": [
+      {
+        "section_id": "SEC-2.1",
+        "title": "1. Chain-of-Thought Prompting and Emergent Multi-Step Reasoning",
+        "key_findings": [],
+        "references": [
+          "Wei et al., NeurIPS 2022 (arXiv:2201.11903)",
+          "Kojima et al., NeurIPS 2022 (arXiv:2205.11916)"
+        ]
+      },
+      {
+        "section_id": "SEC-2.2",
+        "title": "2. Self-Consistency and Majority Voting Over Reasoning Paths",
+        "key_findings": [],
+        "references": [
+          "Wang et al., ICLR 2023 (arXiv:2203.11171)"
+        ]
+      },
+      {
+        "section_id": "SEC-2.3",
+        "title": "3. Search-Based Reasoning: Tree-of-Thoughts and Deliberate Critique",
+        "key_findings": [],
+        "references": [
+          "Yao et al., NeurIPS 2023 (arXiv:2305.10601)",
+          "Shinn et al., NeurIPS 2023 (arXiv:2303.11366)"
+        ]
+      },
+      {
+        "section_id": "SEC-2.4",
+        "title": "4. Process Reward Models (PRMs) vs Outcome Reward Models (ORMs)",
+        "key_findings": [],
+        "references": [
+          "Lightman et al., 2023 (Let's Verify Step by Step, arXiv:2305.20050)"
+        ]
+      },
+      {
+        "section_id": "SEC-2.5",
+        "title": "5. Compute-Optimal Scaling and Practical Iteration Budgets",
+        "key_findings": [],
+        "references": [
+          "Snell et al., 2024 (Scaling LLM Test-Time Compute Optimally, arXiv:2408.03314)"
+        ]
+      }
+    ]
+  },
+  {
+    "doc_id": "DOC-03",
+    "filename": "DOC-03_Transformer_Attention_and_Long_Context_Scaling.pdf",
+    "title": "Transformer Attention, KV Cache Efficiency, and Long-Context Degradation",
+    "authors": "Literature Synthesis: Dao et al. (2022), Ainslie et al. (2023), Liu et al. (2023)",
+    "year": 2024,
+    "topics": [
+      "transformer",
+      "attention",
+      "KV cache",
+      "GQA",
+      "FlashAttention",
+      "long context",
+      "lost in the middle",
+      "RoPE"
+    ],
+    "stance_tags": [
+      "long-context-limits",
+      "efficiency"
+    ],
+    "abstract": "Extending Transformer context windows to 128k-1M+ tokens requires overcoming quadratic attention complexity and linear KV cache memory growth. This document examines FlashAttention, Grouped-Query Attention (GQA), Rotary Position Embeddings (RoPE), and empirical retrieval degradation phenomena including the 'Lost in the Middle' effect and multi-hop reasoning decay at long context lengths.",
+    "expected_sections": [
+      {
+        "section_id": "SEC-3.1",
+        "title": "1. Quadratic Attention Bottlenecks and FlashAttention IO-Awareness",
+        "key_findings": [],
+        "references": [
+          "Dao et al., NeurIPS 2022 (arXiv:2205.14135)",
+          "Dao, ICLR 2024 (arXiv:2307.08691)"
+        ]
+      },
+      {
+        "section_id": "SEC-3.2",
+        "title": "2. KV Cache Compression: MQA, GQA, and Multi-Head Latent Attention",
+        "key_findings": [],
+        "references": [
+          "Ainslie et al., EMNLP 2023 (GQA, arXiv:2305.13245)"
+        ]
+      },
+      {
+        "section_id": "SEC-3.3",
+        "title": "3. Rotary Position Embeddings (RoPE) and Context Extension",
+        "key_findings": [],
+        "references": [
+          "Su et al., 2021 (RoFormer, arXiv:2104.09864)",
+          "Peng et al., ICLR 2024 (YaRN, arXiv:2309.00071)"
+        ]
+      },
+      {
+        "section_id": "SEC-3.4",
+        "title": "4. The 'Lost in the Middle' Effect and Effective Context Length",
+        "key_findings": [
+          "Models exhibit a 15-30 percentage point accuracy drop when key evidence sits in the middle of long prompts ('Lost in the Middle'), and multi-hop reasoning degrades substantially past 32k-64k effective tokens."
+        ],
+        "references": [
+          "Liu et al., TACL 2024 (Lost in the Middle, arXiv:2307.03172)",
+          "Hsieh et al., 2024 (RULER, arXiv:2404.06654)"
+        ]
+      },
+      {
+        "section_id": "SEC-3.5",
+        "title": "5. Implications for Prompt Design and Retrieval Budgets",
+        "key_findings": [],
+        "references": [
+          "Liu et al., TACL 2024"
+        ]
+      }
+    ]
+  },
+  {
+    "doc_id": "DOC-04",
+    "filename": "DOC-04_Agentic_Tool_Use_and_MCP.pdf",
+    "title": "Agentic Tool Use, ReAct Orchestration, and the Model Context Protocol (MCP)",
+    "authors": "Literature Synthesis: Yao et al. (2023), Anthropic MCP Specification (2024-2025)",
+    "year": 2025,
+    "topics": [
+      "MCP",
+      "Model Context Protocol",
+      "JSON-RPC",
+      "stdio",
+      "agents",
+      "ReAct",
+      "human-in-the-loop",
+      "state machine",
+      "reliability"
+    ],
+    "stance_tags": [
+      "mcp",
+      "agent-architecture",
+      "safety"
+    ],
+    "abstract": "Reliable multi-agent AI systems require standardized tool connectivity, strict schema validation, least-privilege read/write separation, bounded state machines, and persistent human-in-the-loop (HITL) governance. This paper reviews ReAct agent loops, the Model Context Protocol (MCP) client-server architecture over JSON-RPC 2.0, failure recovery patterns, and checkpointed workflow persistence.",
+    "expected_sections": [
+      {
+        "section_id": "SEC-4.1",
+        "title": "1. From ReAct Loops to Explicit Multi-Agent State Machines",
+        "key_findings": [],
+        "references": [
+          "Yao et al., ICLR 2023 (ReAct, arXiv:2210.03629)"
+        ]
+      },
+      {
+        "section_id": "SEC-4.2",
+        "title": "2. Model Context Protocol (MCP) Architecture and Transports",
+        "key_findings": [],
+        "references": [
+          "Anthropic, Model Context Protocol Specification (2024-11-05 / 2025)"
+        ]
+      },
+      {
+        "section_id": "SEC-4.3",
+        "title": "3. Least-Privilege Read/Write Separation and Approval Gating",
+        "key_findings": [],
+        "references": [
+          "OWASP Top 10 for LLM Applications (2025) - Excessive Agency"
+        ]
+      },
+      {
+        "section_id": "SEC-4.4",
+        "title": "4. Failure Recovery, Timeouts, Retries, and Malformed Outputs",
+        "key_findings": [
+          "Defense-in-depth requires read/write tool separation, server-side approval_id verification on write tools, per-call timeouts with bounded exponential retries, and Pydantic JSON-repair retries on malformed LLM outputs."
+        ],
+        "references": [
+          "Nygard, Release It! (Circuit Breakers & Bounded Retries)"
+        ]
+      },
+      {
+        "section_id": "SEC-4.5",
+        "title": "5. Persistent HITL Workflows and Crash-Safe Resumption",
+        "key_findings": [],
+        "references": [
+          "LangGraph & Durable Execution Patterns (2024)"
+        ]
+      }
+    ]
+  },
+  {
+    "doc_id": "DOC-05",
+    "filename": "DOC-05_EnterpriseQA_2024_LongContext_Wins.pdf",
+    "title": "EnterpriseQA-2024 Benchmark: Why Long-Context Frontier LLMs Outperform Chunked RAG",
+    "authors": "Benchmark Study A: Patel, Morales & Chen (Synthesis Record for Local KB)",
+    "year": 2024,
+    "topics": [
+      "long-context",
+      "RAG",
+      "enterprise QA",
+      "comparison",
+      "F1",
+      "synthesis",
+      "multi-document",
+      "benchmark"
+    ],
+    "stance_tags": [
+      "pro-long-context",
+      "conflict-pair-A"
+    ],
+    "abstract": "STANCE A (FAVORS LONG-CONTEXT OVER RAG): EnterpriseQA-2024 evaluates full-document long-context prompting (128k window) against standard chunked RAG pipelines across 320 multi-document enterprise synthesis queries. The study reports that long-context frontier LLMs outperform chunked RAG by +7.7 F1 points (84.2% vs 76.5% F1), eliminate retrieval indexing drift, and significantly reduce pipeline engineering complexity.",
+    "expected_sections": [
+      {
+        "section_id": "SEC-5.1",
+        "title": "1. Study Design and Enterprise Corpus Scope",
+        "key_findings": [],
+        "references": [
+          "Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling."
+        ]
+      },
+      {
+        "section_id": "SEC-5.2",
+        "title": "2. Primary Finding: Long-Context LLMs Outperform Chunked RAG by +7.7 F1",
+        "key_findings": [
+          "EnterpriseQA-2024 concludes that long-context frontier LLMs outperform chunked RAG for multi-document enterprise QA (84.2% vs 76.5% F1), arguing teams should prefer long-context prompting over RAG for corpora under 128k tokens."
+        ],
+        "references": [
+          "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+        ]
+      },
+      {
+        "section_id": "SEC-5.3",
+        "title": "3. Operational Simplicity and Maintenance Advantages",
+        "key_findings": [],
+        "references": [
+          "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+        ]
+      },
+      {
+        "section_id": "SEC-5.4",
+        "title": "4. Methodological Caveats Noted by Study A",
+        "key_findings": [],
+        "references": [
+          "EnterpriseQA-2024 Comparative Evaluation (Local KB Study A)"
+        ]
+      }
+    ]
+  },
+  {
+    "doc_id": "DOC-06",
+    "filename": "DOC-06_FaithfulBench_2025_HybridRAG_Wins.pdf",
+    "title": "FaithfulBench-2025: Why Chunked Hybrid RAG Outperforms Pure Long-Context LLMs",
+    "authors": "Benchmark Study B: Takahashi, Lindholm & Gupta (Synthesis Record for Local KB)",
+    "year": 2025,
+    "topics": [
+      "RAG",
+      "hybrid retrieval",
+      "long-context",
+      "enterprise QA",
+      "comparison",
+      "faithfulness",
+      "cost",
+      "latency",
+      "benchmark"
+    ],
+    "stance_tags": [
+      "pro-hybrid-rag",
+      "conflict-pair-B"
+    ],
+    "abstract": "STANCE B (FAVORS CHUNKED HYBRID RAG OVER LONG-CONTEXT): FaithfulBench-2025 evaluates chunked hybrid RAG (BM25 + dense RRF + cross-encoder reranking) against pure 128k long-context frontier LLMs on 500 enterprise multi-document QA tasks including noisy distractors and strict citation audits. The study directly contradicts EnterpriseQA-2024, finding that chunked hybrid RAG outperforms pure long-context by +14.6 F1 points (88.7% vs 74.1% F1), with 6.4x lower token cost and 3.8x faster time-to-first-token (TTFT).",
+    "expected_sections": [
+      {
+        "section_id": "SEC-6.1",
+        "title": "1. Direct Replication Critique and Benchmark Design",
+        "key_findings": [],
+        "references": [
+          "Note: Curated comparative benchmark summary included in local KB to evaluate conflict handling."
+        ]
+      },
+      {
+        "section_id": "SEC-6.2",
+        "title": "2. Primary Finding: Hybrid RAG Outperforms Long-Context by +14.6 F1",
+        "key_findings": [
+          "FaithfulBench-2025 directly contradicts EnterpriseQA-2024: chunked hybrid RAG beats pure long-context frontier LLMs on enterprise multi-document QA (88.7% vs 74.1% F1) and citation faithfulness (93.4% vs 71.8%), at 6.4x lower cost and 3.8x lower TTFT."
+        ],
+        "references": [
+          "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)"
+        ]
+      },
+      {
+        "section_id": "SEC-6.3",
+        "title": "3. Cost, Latency, and Auditability Economics",
+        "key_findings": [],
+        "references": [
+          "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)"
+        ]
+      },
+      {
+        "section_id": "SEC-6.4",
+        "title": "4. Reconciling the Contradiction: When Might Either Approach Win?",
+        "key_findings": [],
+        "references": [
+          "FaithfulBench-2025 Comparative Evaluation (Local KB Study B)",
+          "Cross-reference: DOC-05 EnterpriseQA-2024"
+        ]
+      }
+    ]
+  }
+]

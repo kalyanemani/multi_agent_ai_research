@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multi-Agent AI Research Review System (MCP)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-2: #172033;
+    --border: #263248;
+    --text: #e5edf7;
+    --muted: #93a4bd;
+    --accent: #3b82f6;
+    --accent-2: #2563eb;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --purple: #8b5cf6;
+    --cyan: #06b6d4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    font-size: 13.5px; line-height: 1.5;
+  }
+  button, input, textarea, select { font-family: inherit; font-size: inherit; }
+  .layout { display: grid; grid-template-columns: 310px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  aside {
+    background: #0d1526; border-right: 1px solid var(--border);
+    padding: 16px; display: flex; flex-direction: column; gap: 16px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .brand { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .brand h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -0.01em; color: #f8fafc; }
+  .brand .sub { font-size: 11.5px; color: var(--muted); }
+  .sys-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  }
+  .pill.ok { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.35); color: #6ee7b7; }
+  .pill.warn { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.35); color: #fcd34d; }
+  .pill.err { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); color: #fca5a5; }
+  .pill.info { background: rgba(59,130,246,.14); border-color: rgba(59,130,246,.35); color: #93c5fd; }
+  .pill.purple { background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.35); color: #c4b5fd; }
+  .pill.cyan { background: rgba(6,182,212,.14); border-color: rgba(6,182,212,.35); color: #67e8f9; }
+
+  .side-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .preset-btn {
+    width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+    cursor: pointer; transition: all .15s; display: flex; flex-direction: column; gap: 3px;
+  }
+  .preset-btn:hover { border-color: var(--accent); background: var(--panel-2); }
+  .preset-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
+  .preset-q { font-size: 11px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .run-item {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); margin-bottom: 6px; cursor: pointer; transition: .15s;
+  }
+  .run-item:hover, .run-item.active { border-color: var(--accent); background: var(--panel-2); }
+  .run-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .run-item-id { font-family: var(--mono); font-size: 11px; color: #93c5fd; }
+  .run-item-q { font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run-item-meta { font-size: 10.5px; color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; }
+
+  .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ghost-btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; font-size: 11.5px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .ghost-btn:hover { border-color: var(--accent); color: #fff; }
+
+  /* Main */
+  main { padding: 18px 24px 40px; max-width: 1320px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h3 { margin: 0 0 8px 0; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+
+  .composer-grid { display: grid; grid-template-columns: 1fr 290px; gap: 14px; }
+  textarea#questionInput {
+    width: 100%; min-height: 78px; resize: vertical;
+    background: #0a1020; border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 12px; outline: none;
+  }
+  textarea#questionInput:focus { border-color: var(--accent); }
+  .config-box {
+    background: #0d1526; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+  }
+  .cfg-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cfg-row select, .cfg-row input[type=number] {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 3px 6px; font-size: 12px;
+  }
+  .fault-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; align-items: center; }
+  .fault-row label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #cbd5e1; cursor: pointer; }
+  .primary-btn {
+    background: var(--accent-2); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 16px; font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  .primary-btn:hover { background: var(--accent); }
+  .primary-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-ok { background: #059669; color: #fff; border: none; border-radius: 7px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .btn-ok:hover { background: #10b981; }
+  .btn-warn { background: #d97706; color: #fff; border: none; border-radius: 7px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .btn-warn:hover { background: #f59e0b; }
+  .btn-err { background: #dc2626; color: #fff; border: none; border-radius: 7px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .btn-err:hover { background: #ef4444; }
+
+  /* State machine ribbon */
+  .fsm-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 10px 0 6px; }
+  .fsm-step {
+    padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border); background: #0d1526; color: var(--muted);
+    font-family: var(--mono);
+  }
+  .fsm-step.done { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.4); color: #6ee7b7; }
+  .fsm-step.active { background: rgba(59,130,246,.22); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
+  .fsm-step.pause { background: rgba(245,158,11,.2); border-color: var(--warn); color: #fde68a; }
+  .fsm-step.bad { background: rgba(239,68,68,.18); border-color: var(--err); color: #fecaca; }
+  .fsm-arrow { color: #475569; font-size: 11px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .kpi {
+    background: #0d1526; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+  }
+  .kpi .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .val { font-size: 18px; font-weight: 700; margin-top: 2px; font-family: var(--mono); }
+
+  /* Approval Banner */
+  .approval-card {
+    background: linear-gradient(180deg, rgba(245,158,11,.14), rgba(17,24,39,.95));
+    border: 1px solid rgba(245,158,11,.6); border-radius: 10px; padding: 16px;
+  }
+  .conflict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .conflict-box {
+    background: rgba(11,17,32,.85); border: 1px solid rgba(239,68,68,.4);
+    border-radius: 8px; padding: 10px;
+  }
+  .approval-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .approval-actions input {
+    flex: 1; min-width: 220px; background: #0a1020; border: 1px solid var(--border);
+    color: var(--text); border-radius: 7px; padding: 8px 10px;
+  }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 12.5px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: #93c5fd; border-bottom-color: var(--accent); }
+
+  /* Tables & Lists */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; background: #0d1526; }
+  pre, code { font-family: var(--mono); }
+  .quote-box {
+    background: #0d1526; border-left: 3px solid var(--accent);
+    padding: 7px 10px; border-radius: 0 6px 6px 0; font-size: 12px; color: #cbd5e1; margin-top: 6px;
+  }
+  .claim-card {
+    border: 1px solid var(--border); background: #0d1526;
+    border-radius: 8px; padding: 11px; margin-bottom: 9px;
+  }
+  .trace-row {
+    display: grid; grid-template-columns: 78px 120px 1fr; gap: 8px;
+    padding: 6px 8px; border-bottom: 1px solid #1d273b; font-size: 12px; align-items: start;
+  }
+  .trace-row.warning { background: rgba(245,158,11,.06); }
+  .trace-row.error { background: rgba(239,68,68,.08); }
+  .meter { height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 4px; position: relative; }
+  .meter > div { height: 100%; border-radius: 99px; transition: width .3s; }
+  .meter-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+  .report-body h4 { margin: 14px 0 6px; color: #93c5fd; font-size: 13.5px; }
+  .empty { color: var(--muted); font-style: italic; padding: 18px 0; text-align: center; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: min(980px, 95vw); max-height: 88vh; overflow-y: auto; padding: 18px;
+  }
+  .modal img { width: 100%; border-radius: 8px; background: #fff; }
+  .pulse { animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: relative; height: auto; }
+    .composer-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .conflict-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <h1>AI Research Review System</h1>
+      <div class="sub">Multi-Agent FSM + Genuine MCP (stdio) + SQLite HITL</div>
+      <div class="sys-badges" id="sysBadges">
+        <span class="pill">Loading status...</span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <button class="ghost-btn" onclick="openMcpModal()">MCP Tools</button>
+      <button class="ghost-btn" onclick="openKbModal()">KB PDFs</button>
+      <button class="ghost-btn" onclick="openDiagramModal()">Architecture</button>
+    </div>
+
+    <div>
+      <div class="side-title">Test Scenario Presets (A7)</div>
+      <div id="presetsList"></div>
+    </div>
+
+    <div style="flex:1;">
+      <div class="side-title">
+        <span>Persisted Runs (SQLite)</span>
+        <button class="ghost-btn" style="padding:2px 6px;font-size:10px;" onclick="loadRuns()">Refresh</button>
+      </div>
+      <div id="runsList"><div class="empty">No runs yet</div></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Request Composer -->
+    <section class="card">
+      <h2>
+        <span>New Research Review Request</span>
+        <span class="pill cyan" id="activeProviderPill">Provider: auto</span>
+      </h2>
+      <div class="composer-grid">
+        <div>
+          <textarea id="questionInput" placeholder="Ask an AI research question grounded in the local 6-PDF (28-page) knowledge base..."></textarea>
+          <div class="fault-row">
+            <span style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;">Fault Injection:</span>
+            <label><input type="checkbox" id="simTimeout" /> MCP Tool Timeout</label>
+            <label><input type="checkbox" id="simMalformedMcp" /> Malformed MCP Response</label>
+            <label><input type="checkbox" id="simMalformedLlm" /> Malformed Agent JSON</label>
+          </div>
+        </div>
+        <div class="config-box">
+          <div class="cfg-row">
+            <label for="confThreshold">Confidence Threshold</label>
+            <input type="number" id="confThreshold" min="0.1" max="0.99" step="0.05" value="0.72" style="width:70px;" />
+          </div>
+          <div class="cfg-row">
+            <label for="maxRevisions">Max Revisions</label>
+            <input type="number" id="maxRevisions" min="0" max="5" step="1" value="2" style="width:70px;" />
+          </div>
+          <div class="cfg-row">
+            <label for="llmOverride">LLM Mode</label>
+            <select id="llmOverride">
+              <option value="auto">Auto (Ollama → Groq → Fallback)</option>
+              <option value="ollama">Ollama (Local Free)</option>
+              <option value="groq">Groq (Free Tier Key)</option>
+              <option value="fallback">Deterministic Grounded Fallback</option>
+            </select>
+          </div>
+          <button class="primary-btn" id="startBtn" onclick="startRun()">Start Research Review</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Run View -->
+    <section class="card" id="runSection" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:260px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+            <span class="pill info" style="font-family:var(--mono);" id="runIdBadge"></span>
+            <span class="pill" id="runStateBadge"></span>
+            <span class="pill purple" id="runProvidersBadge"></span>
+          </div>
+          <div id="runQuestion" style="font-size:15px;font-weight:700;color:#f8fafc;"></div>
+        </div>
+        <div id="runActions" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+
+      <div class="fsm-bar" id="fsmBar"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Agent Calls</div><div class="val" id="kpiAgents">0</div></div>
+        <div class="kpi"><div class="lbl">MCP Tool Calls</div><div class="val" id="kpiTools">0</div></div>
+        <div class="kpi"><div class="lbl">Revisions</div><div class="val" id="kpiRevs">0/2</div></div>
+        <div class="kpi"><div class="lbl">Critic Confidence</div><div class="val" id="kpiConf">—</div></div>
+        <div class="kpi"><div class="lbl">Execution Time</div><div class="val" id="kpiTime">0 ms</div></div>
+      </div>
+    </section>
+
+    <!-- Pending HITL Approval Banner -->
+    <section class="approval-card" id="approvalSection" style="display:none;"></section>
+
+    <!-- Tabs Panel -->
+    <section class="card" id="detailsSection" style="display:none;">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="plan" onclick="switchTab('plan')">Plan & Overview</button>
+        <button class="tab-btn" data-tab="evidence" onclick="switchTab('evidence')">Evidence & Critic</button>
+        <button class="tab-btn" data-tab="tools" onclick="switchTab('tools')">MCP Tool Calls</button>
+        <button class="tab-btn" data-tab="report" onclick="switchTab('report')">Final Report</button>
+        <button class="tab-btn" data-tab="trace" onclick="switchTab('trace')">Execution Trace</button>
+      </div>
+      <div id="tabContent"></div>
+    </section>
+
+    <section class="card" id="welcomeCard">
+      <h3 style="margin-bottom:6px;">Select a Test Scenario Preset or Enter a Research Question</h3>
+      <p style="color:var(--muted);margin:0;">
+        This dashboard orchestrates <b>Planner → Research → Critic → Report</b> agents across a real
+        <b>Model Context Protocol (MCP) stdio server</b> backed by <b>6 multi-page PDF AI research papers (28 pages)</b>,
+        with persistent <b>SQLite human-in-the-loop approvals</b> that survive server restarts.
+        Use the presets on the left to evaluate all 5 required test scenarios without touching the terminal.
+      </p>
+    </section>
+  </main>
+</div>
+
+<!-- Reusable Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 id="modalTitle" style="margin:0;"></h2>
+      <button class="ghost-btn" onclick="closeModal()">Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const FSM_ORDER = ["CREATED", "PLANNING", "RESEARCHING", "CRITIQUING", "REPORTING", "AWAITING_APPROVAL", "PUBLISHING", "COMPLETED"];
+let activeRunId = null;
+let activeSnap = null;
+let activeTab = "plan";
+let eventSource = null;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function stateBadgeClass(st) {
+  if (st === "COMPLETED") return "ok";
+  if (st === "AWAITING_APPROVAL") return "warn pulse";
+  if (["FAILED", "REJECTED", "REFUSED"].includes(st)) return "err";
+  return "info";
+}
+
+async function fetchJson(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { const d = await r.json(); msg = d.detail || JSON.stringify(d); } catch {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+async function init() {
+  try {
+    const [health, presetsData, kb] = await Promise.all([
+      fetchJson("/api/health"),
+      fetchJson("/api/presets"),
+      fetchJson("/api/kb/documents").catch(() => ({ document_count: 6, total_pages: 28 })),
+    ]);
+    const llm = health.llm;
+    const isRealLlm = llm.ollama_available || llm.groq_configured;
+    document.getElementById("sysBadges").innerHTML = `
+      <span class="pill ${isRealLlm ? 'ok' : 'warn'}">${esc(llm.active_provider)}</span>
+      <span class="pill cyan">KB: ${kb.document_count} PDFs / ${kb.total_pages} pp</span>
+      <span class="pill purple">SQLite Persistent</span>
+    `;
+    document.getElementById("activeProviderPill").textContent = `Default: ${llm.active_provider}`;
+    document.getElementById("confThreshold").value = health.defaults.confidence_threshold;
+    document.getElementById("maxRevisions").value = health.defaults.max_revisions;
+
+    const pBox = document.getElementById("presetsList");
+    pBox.innerHTML = presetsData.presets.map(p => `
+      <button class="preset-btn" onclick='applyPreset(${JSON.stringify(p).replace(/'/g, "&#39;")})'>
+        <div class="preset-top">
+          <span>${esc(p.label)}</span>
+          <span class="pill info" style="font-size:10px;padding:1px 6px;">${esc(p.badge)}</span>
+        </div>
+        <div class="preset-q">${esc(p.question)}</div>
+      </button>
+    `).join("");
+  } catch (e) {
+    console.error(e);
+  }
+  await loadRuns();
+}
+
+function applyPreset(p) {
+  document.getElementById("questionInput").value = p.question;
+  document.getElementById("confThreshold").value = p.confidence_threshold ?? 0.72;
+  document.getElementById("maxRevisions").value = p.max_revisions ?? 2;
+  document.getElementById("simTimeout").checked = !!p.fault_injection?.simulate_mcp_timeout;
+  document.getElementById("simMalformedMcp").checked = !!p.fault_injection?.simulate_malformed_mcp_response;
+  document.getElementById("simMalformedLlm").checked = !!p.fault_injection?.simulate_malformed_llm_output;
+}
+
+async function loadRuns() {
+  try {
+    const data = await fetchJson("/api/runs");
+    const list = document.getElementById("runsList");
+    if (!data.runs.length) {
+      list.innerHTML = `<div class="empty">No runs recorded yet</div>`;
+      return;
+    }
+    list.innerHTML = data.runs.map(r => `
+      <div class="run-item ${r.run_id === activeRunId ? 'active' : ''}" onclick="selectRun('${r.run_id}')">
+        <div class="run-item-top">
+          <span class="run-item-id">${esc(r.run_id)}</span>
+          <span class="pill ${stateBadgeClass(r.state)}" style="font-size:9.5px;padding:1px 6px;">${esc(r.state)}</span>
+        </div>
+        <div class="run-item-q">${esc(r.question)}</div>
+        <div class="run-item-meta">
+          <span>${r.agent_calls} agents • ${r.tool_calls} tools</span>
+          <span>${r.elapsed_ms} ms</span>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function startRun() {
+  const question = document.getElementById("questionInput").value.trim();
+  if (question.length < 8) {
+    alert("Please enter a research question (at least 8 characters).");
+    return;
+  }
+  const btn = document.getElementById("startBtn");
+  btn.disabled = true;
+  try {
+    const payload = {
+      question,
+      confidence_threshold: parseFloat(document.getElementById("confThreshold").value) || 0.72,
+      max_revisions: parseInt(document.getElementById("maxRevisions").value, 10) || 2,
+      llm_provider_override: document.getElementById("llmOverride").value,
+      fault_injection: {
+        simulate_mcp_timeout: document.getElementById("simTimeout").checked,
+        simulate_malformed_mcp_response: document.getElementById("simMalformedMcp").checked,
+        simulate_malformed_llm_output: document.getElementById("simMalformedLlm").checked,
+        simulate_unrecoverable_llm_failure: false,
+      },
+    };
+    const snap = await fetchJson("/api/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    activeTab = "plan";
+    await selectRun(snap.run_id);
+    await loadRuns();
+  } catch (e) {
+    alert("Failed to start run: " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function selectRun(runId) {
+  activeRunId = runId;
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  const snap = await fetchJson(`/api/runs/${runId}`);
+  renderSnapshot(snap);
+  loadRuns();
+
+  if (!["COMPLETED", "REJECTED", "REFUSED", "FAILED"].includes(snap.state)) {
+    connectStream(runId);
+  }
+}
+
+function connectStream(runId) {
+  if (eventSource) eventSource.close();
+  eventSource = new EventSource(`/api/runs/${runId}/stream`);
+  eventSource.addEventListener("snapshot", (ev) => {
+    try {
+      const snap = JSON.parse(ev.data);
+      if (snap.run_id === activeRunId) renderSnapshot(snap);
+    } catch {}
+  });
+  eventSource.addEventListener("done", () => {
+    eventSource.close();
+    eventSource = null;
+    loadRuns();
+  });
+  eventSource.onerror = () => {
+    setTimeout(() => {
+      if (activeRunId === runId && activeSnap && !["COMPLETED","REJECTED","REFUSED","FAILED"].includes(activeSnap.state)) {
+        fetchJson(`/api/runs/${runId}`).then(renderSnapshot).catch(() => {});
+      }
+    }, 1000);
+  };
+}
+
+function renderSnapshot(snap) {
+  activeSnap = snap;
+  document.getElementById("welcomeCard").style.display = "none";
+  document.getElementById("runSection").style.display = "block";
+  document.getElementById("detailsSection").style.display = "block";
+
+  document.getElementById("runIdBadge").textContent = snap.run_id;
+  const stBadge = document.getElementById("runStateBadge");
+  stBadge.className = "pill " + stateBadgeClass(snap.state);
+  stBadge.textContent = snap.state;
+
+  const provs = (snap.llm_providers_used || []).join(", ") || "starting...";
+  document.getElementById("runProvidersBadge").textContent = "LLM: " + provs;
+  document.getElementById("runQuestion").textContent = snap.question;
+
+  // Report download actions
+  const actionsBox = document.getElementById("runActions");
+  if (snap.reports && snap.reports.length > 0) {
+    actionsBox.innerHTML = `
+      <a class="ghost-btn" href="/api/runs/${snap.run_id}/report/markdown" target="_blank">Download .MD</a>
+      <a class="ghost-btn" href="/api/runs/${snap.run_id}/report/json" target="_blank">Download .JSON</a>
+    `;
+  } else {
+    actionsBox.innerHTML = "";
+  }
+
+  // FSM bar
+  const visited = new Set((snap.transitions || []).flatMap(t => [t.from_state, t.to_state]));
+  visited.add(snap.state);
+  const fsmHtml = FSM_ORDER.map((st, idx) => {
+    let cls = "fsm-step";
+    if (st === snap.state) {
+      if (st === "AWAITING_APPROVAL") cls += " pause";
+      else if (st === "COMPLETED") cls += " done";
+      else cls += " active";
+    } else if (visited.has(st)) {
+      cls += " done";
+    }
+    return `<span class="${cls}">${st}</span>` + (idx < FSM_ORDER.length - 1 ? `<span class="fsm-arrow">→</span>` : "");
+  }).join("");
+  const extraTerm = ["REJECTED", "REFUSED", "FAILED"].includes(snap.state)
+    ? `<span class="fsm-arrow">→</span><span class="fsm-step bad">${snap.state}</span>` : "";
+  document.getElementById("fsmBar").innerHTML = fsmHtml + extraTerm;
+
+  // KPIs
+  document.getElementById("kpiAgents").textContent = snap.agent_calls;
+  document.getElementById("kpiTools").textContent = snap.tool_calls;
+  document.getElementById("kpiRevs").textContent = `${snap.revision_count}/${snap.max_revisions}`;
+  document.getElementById("kpiConf").textContent = snap.critic ? `${snap.critic.confidence_score.toFixed(2)}` : "—";
+  document.getElementById("kpiTime").textContent = `${snap.elapsed_ms} ms`;
+
+  renderApprovalBanner(snap);
+  renderActiveTab();
+}
+
+function renderApprovalBanner(snap) {
+  const box = document.getElementById("approvalSection");
+  const pending = (snap.approvals || []).find(a => a.status === "PENDING");
+  if (snap.state !== "AWAITING_APPROVAL" || !pending) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  box.style.display = "block";
+  const conflicts = pending.evidence_snapshot?.contradictions || [];
+  const conflictHtml = conflicts.length ? conflicts.map(cf => `
+    <div style="margin-top:8px;">
+      <div style="font-weight:700;color:#fca5a5;margin-bottom:4px;">Contradiction Detected: ${esc(cf.topic)}</div>
+      <div class="conflict-grid">
+        <div class="conflict-box">
+          <div class="pill warn" style="margin-bottom:5px;">Source A: ${esc(cf.source_a)}</div>
+          <div style="font-size:12px;">${esc(cf.position_a)}</div>
+        </div>
+        <div class="conflict-box">
+          <div class="pill warn" style="margin-bottom:5px;">Source B: ${esc(cf.source_b)}</div>
+          <div style="font-size:12px;">${esc(cf.position_b)}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:#cbd5e1;">${esc(cf.explanation)}</div>
+    </div>
+  `).join("") : "";
+
+  const publishPreview = pending.gate_type === "PUBLISH_REPORT" && snap.report
+    ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(11,17,32,.75);border-radius:7px;border:1px solid var(--border);font-size:12px;">
+        <b>Draft ready:</b> ${esc(snap.report.title)} — Confidence <b>${snap.report.confidence_score.toFixed(2)} (${esc(snap.report.confidence_label)})</b>,
+        ${snap.report.references.length} citations. <i>Check the "Final Report" tab before approving publish.</i>
+      </div>` : "";
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="pill warn">HUMAN APPROVAL REQUIRED</span>
+        <span class="pill info" style="font-family:var(--mono);">${esc(pending.gate_type)}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${esc(pending.approval_id)}</span>
+      </div>
+      <span style="font-size:11px;color:#fde68a;">Persisted in SQLite — survives server restart</span>
+    </div>
+    <div style="font-weight:700;margin-top:8px;font-size:14px;">${esc(pending.reason)}</div>
+    <div style="color:#cbd5e1;font-size:12.5px;margin-top:4px;">${esc(pending.summary)}</div>
+    ${conflictHtml}
+    ${publishPreview}
+    <div class="approval-actions">
+      <input type="text" id="reviewerComment" placeholder="Optional reviewer note / change instructions..." />
+      <button class="btn-ok" onclick="decide('${pending.approval_id}', 'APPROVED')">${pending.gate_type === 'PUBLISH_REPORT' ? 'Approve & Publish Report' : 'Approve & Draft Report'}</button>
+      <button class="btn-warn" onclick="decide('${pending.approval_id}', 'CHANGES_REQUESTED')">Request Changes</button>
+      <button class="btn-err" onclick="decide('${pending.approval_id}', 'REJECTED')">Reject</button>
+    </div>
+  `;
+}
+
+async function decide(approvalId, decision) {
+  if (!activeRunId) return;
+  const comment = (document.getElementById("reviewerComment")?.value || "").trim();
+  try {
+    const snap = await fetchJson(`/api/runs/${activeRunId}/approvals/${approvalId}/decide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision, reviewer_comment: comment }),
+    });
+    renderSnapshot(snap);
+    loadRuns();
+    if (!["COMPLETED","REJECTED","REFUSED","FAILED"].includes(snap.state)) {
+      connectStream(activeRunId);
+    }
+  } catch (e) {
+    alert("Approval decision failed: " + e.message);
+  }
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  renderActiveTab();
+}
+
+function renderActiveTab() {
+  const el = document.getElementById("tabContent");
+  const s = activeSnap;
+  if (!s) return;
+
+  if (activeTab === "plan") {
+    let banners = "";
+    if (s.refusal_reason) {
+      banners += `<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);padding:10px 12px;border-radius:8px;margin-bottom:12px;">
+        <b>${esc(s.state)}:</b> ${esc(s.refusal_reason)}
+      </div>`;
+    }
+    if (s.error_message) {
+      banners += `<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);padding:10px 12px;border-radius:8px;margin-bottom:12px;">
+        <b>Error:</b> ${esc(s.error_message)}
+      </div>`;
+    }
+    if (!s.plan) {
+      el.innerHTML = banners + `<div class="empty">Planner Agent is analyzing the request...</div>`;
+      return;
+    }
+    const p = s.plan;
+    el.innerHTML = banners + `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span class="pill ${p.in_scope ? 'ok' : 'err'}">In Scope: ${p.in_scope ? 'YES' : 'NO'}</span>
+        ${(p.selected_tools || []).map(t => `<span class="pill cyan" style="font-family:var(--mono);">${esc(t)}</span>`).join("")}
+        ${(p.risk_flags || []).map(f => `<span class="pill warn">Risk: ${esc(f)}</span>`).join("")}
+      </div>
+      <div style="margin-bottom:10px;"><b>Research Intent:</b> ${esc(p.research_intent)}</div>
+      <div style="margin-bottom:12px;color:var(--muted);"><b>Planner Reasoning:</b> ${esc(p.reasoning_summary)}</div>
+      ${p.sub_tasks?.length ? `
+        <h3>Sub-Tasks (${p.sub_tasks.length})</h3>
+        <table>
+          <thead><tr><th>ID</th><th>Objective</th><th>Search Query</th><th>Tool</th><th>Completion Criterion</th></tr></thead>
+          <tbody>
+            ${p.sub_tasks.map(t => `
+              <tr>
+                <td><code>${esc(t.id)}</code></td>
+                <td>${esc(t.objective)}</td>
+                <td><code>${esc(t.search_query)}</code></td>
+                <td><span class="pill info" style="font-family:var(--mono);font-size:10px;">${esc(t.recommended_tool)}</span></td>
+                <td>${esc(t.completion_criterion)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : ""}
+      ${p.completion_criteria?.length ? `
+        <h3 style="margin-top:12px;">Completion Criteria</h3>
+        <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          ${p.completion_criteria.map(c => `<li>${esc(c)}</li>`).join("")}
+        </ul>
+      ` : ""}
+    `;
+    return;
+  }
+
+  if (activeTab === "evidence") {
+    const f = s.findings;
+    const c = s.critic;
+    if (!f && !c) {
+      el.innerHTML = `<div class="empty">Waiting for Research and Critic Agents...</div>`;
+      return;
+    }
+    let html = "";
+    if (c) {
+      const pct = Math.round(c.confidence_score * 100);
+      const thrPct = Math.round(s.confidence_threshold * 100);
+      const col = c.verdict === "PASS" ? "var(--ok)" : (c.verdict === "CONFLICT_ESCALATE" ? "var(--warn)" : "var(--err)");
+      html += `
+        <div class="claim-card" style="border-color:${col};">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <b>Critic Verdict:</b>
+              <span class="pill ${c.verdict === 'PASS' ? 'ok' : (c.verdict === 'CONFLICT_ESCALATE' ? 'warn' : 'err')}">${esc(c.verdict)}</span>
+            </div>
+            <span style="font-family:var(--mono);font-size:12px;">Confidence: <b>${c.confidence_score.toFixed(2)}</b> (Threshold: ${s.confidence_threshold.toFixed(2)})</span>
+          </div>
+          <div class="meter">
+            <div style="width:${pct}%;background:${col};"></div>
+            <div class="meter-mark" style="left:${thrPct}%;" title="Threshold ${s.confidence_threshold.toFixed(2)}"></div>
+          </div>
+          <div style="margin-top:8px;color:#cbd5e1;font-size:12.5px;">${esc(c.rationale)}</div>
+          ${c.revision_instructions?.length ? `<div style="margin-top:6px;font-size:12px;color:#fde68a;"><b>Revision Instructions:</b> ${c.revision_instructions.map(esc).join(" • ")}</div>` : ""}
+        </div>
+      `;
+    }
+    if (f) {
+      const auditMap = Object.fromEntries((c?.claim_audits || []).map(a => [a.claim_id, a]));
+      html += `<div style="margin:10px 0;"><b>Documents Consulted:</b> ${(f.documents_consulted || []).map(d => `<span class="pill info" style="margin-right:4px;">${esc(d)}</span>`).join("") || "None"}</div>`;
+      html += `<div style="margin-bottom:12px;color:var(--muted);">${esc(f.summary)}</div>`;
+      if (f.claims?.length) {
+        html += f.claims.map(cl => {
+          const aud = auditMap[cl.claim_id];
+          return `
+            <div class="claim-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                <div><b>${esc(cl.claim_id)}</b> <span class="pill" style="font-size:10px;">${esc(cl.evidence_strength)}</span></div>
+                ${aud ? `<span class="pill ${aud.supported && aud.citation_valid ? 'ok' : 'err'}" style="font-size:10px;">${aud.supported && aud.citation_valid ? 'VERIFIED' : 'ISSUE: ' + esc(aud.issue)}</span>` : ""}
+              </div>
+              <div>${esc(cl.statement)}</div>
+              ${(cl.citations || []).map(ct => `
+                <div class="quote-box">
+                  <b>[${esc(ct.doc_id)} ${esc(ct.section_id)}, ${esc(ct.page_range)}]</b> <i>${esc(ct.stance)}</i> — "${esc(ct.verbatim_quote)}"
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }).join("");
+      }
+      if (f.missing_information?.length) {
+        html += `<h3 style="margin-top:12px;">Missing Information / Known Gaps</h3><ul style="margin:0;padding-left:18px;color:var(--muted);">${f.missing_information.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`;
+      }
+    }
+    el.innerHTML = html;
+    return;
+  }
+
+  if (activeTab === "tools") {
+    const calls = s.tool_calls_log || [];
+    if (!calls.length) {
+      el.innerHTML = `<div class="empty">No MCP tool calls recorded yet.</div>`;
+      return;
+    }
+    el.innerHTML = `
+      <table>
+        <thead><tr><th>#</th><th>Agent</th><th>MCP Tool</th><th>Mode</th><th>Attempt</th><th>Status</th><th>Latency</th><th>Arguments / Preview</th></tr></thead>
+        <tbody>
+          ${calls.map((tc, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(tc.agent_name)}</td>
+              <td><code>${esc(tc.tool_name)}</code></td>
+              <td><span class="pill ${tc.access_mode === 'READ' ? 'cyan' : 'purple'}" style="font-size:10px;">${esc(tc.access_mode)}</span></td>
+              <td>${tc.attempt}</td>
+              <td><span class="pill ${tc.status === 'ok' ? 'ok' : (tc.status === 'timeout' || tc.status === 'malformed' ? 'warn' : 'err')}" style="font-size:10px;">${esc(tc.status)}</span></td>
+              <td style="font-family:var(--mono);">${tc.latency_ms} ms</td>
+              <td style="max-width:380px;">
+                <div style="font-family:var(--mono);font-size:10.5px;color:#93c5fd;word-break:break-all;">${esc(JSON.stringify(tc.arguments))}</div>
+                ${tc.error_message ? `<div style="color:#fca5a5;font-size:11px;margin-top:3px;">${esc(tc.error_message)}</div>` : ""}
+                ${tc.result_preview ? `<details style="margin-top:3px;"><summary style="cursor:pointer;font-size:11px;color:var(--muted);">Result preview</summary><pre style="white-space:pre-wrap;font-size:10.5px;background:#090f1d;padding:6px;border-radius:5px;max-height:160px;overflow:auto;">${esc(tc.result_preview)}</pre></details>` : ""}
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+    return;
+  }
+
+  if (activeTab === "report") {
+    const r = s.report;
+    if (!r) {
+      el.innerHTML = `<div class="empty">Report Agent has not drafted a report yet (runs only after Critic PASS or human escalation approval).</div>`;
+      return;
+    }
+    const published = s.reports && s.reports.length > 0;
+    let tblHtml = "";
+    if (r.evidence_comparison?.length) {
+      const cols = Object.keys(r.evidence_comparison[0]);
+      tblHtml = `<h4>Evidence Comparison</h4><table><thead><tr>${cols.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>`
+        + r.evidence_comparison.map(row => `<tr>${cols.map(h => `<td>${esc(row[h])}</td>`).join("")}</tr>`).join("")
+        + `</tbody></table>`;
+    }
+    el.innerHTML = `
+      <div class="report-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="pill ${published ? 'ok' : 'warn'}">${published ? 'PUBLISHED & SAVED VIA MCP' : 'DRAFT — AWAITING PUBLISH APPROVAL'}</span>
+            <span class="pill info">Confidence: ${r.confidence_score.toFixed(2)} (${esc(r.confidence_label)})</span>
+          </div>
+          ${published ? `<span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Approval ID: ${esc(s.reports[0].approval_id)}</span>` : ""}
+        </div>
+        <h2 style="font-size:18px;margin-bottom:6px;">${esc(r.title)}</h2>
+        <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">${esc(r.verdict_basis)}</div>
+        <div class="claim-card"><b>Executive Summary:</b> ${esc(r.executive_summary)}</div>
+        ${(r.sections || []).map(sec => `
+          <h4>${esc(sec.heading)}</h4>
+          <div style="white-space:pre-line;color:#dbe4f0;">${esc(sec.content)}</div>
+          ${sec.citations_used?.length ? `<div style="font-size:11px;color:#93c5fd;margin-top:4px;">Citations: ${sec.citations_used.map(esc).join(" | ")}</div>` : ""}
+        `).join("")}
+        ${tblHtml}
+        ${r.contradictions_and_caveats?.length ? `<h4>Contradictions & Caveats</h4><ul>${r.contradictions_and_caveats.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${r.unresolved_questions?.length ? `<h4>Unresolved Questions</h4><ul>${r.unresolved_questions.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${r.references?.length ? `<h4>References</h4><ul>${r.references.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      </div>
+    `;
+    return;
+  }
+
+  if (activeTab === "trace") {
+    const events = s.trace_events || [];
+    const trans = s.transitions || [];
+    el.innerHTML = `
+      <h3>State Transitions (${trans.length})</h3>
+      <table style="margin-bottom:14px;">
+        <thead><tr><th>From</th><th>To</th><th>Actor</th><th>Reason</th></tr></thead>
+        <tbody>
+          ${trans.map(t => `
+            <tr>
+              <td><code>${esc(t.from_state)}</code></td>
+              <td><code>${esc(t.to_state)}</code></td>
+              <td>${esc(t.actor)}</td>
+              <td>${esc(t.reason)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <h3>Chronological Execution Trace (${events.length})</h3>
+      <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        ${events.map(ev => `
+          <div class="trace-row ${esc(ev.level)}">
+            <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">${esc((ev.timestamp || "").slice(11, 19))}</span>
+            <span class="pill ${ev.level === 'error' ? 'err' : (ev.level === 'warning' ? 'warn' : 'info')}" style="font-size:10px;justify-content:center;">${esc(ev.actor)}</span>
+            <div><b style="font-family:var(--mono);font-size:11px;color:#93c5fd;">${esc(ev.event_type)}</b> — ${esc(ev.message)}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+function showModal(title, html) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = html;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+
+async function openMcpModal() {
+  showModal("Discovered MCP Server Tools (Live stdio JSON-RPC 2.0)", `<div class="empty">Discovering tools via MCP client...</div>`);
+  try {
+    const data = await fetchJson("/api/mcp/tools");
+    document.getElementById("modalBody").innerHTML = `
+      <div style="margin-bottom:10px;color:var(--muted);">Transport: <code>${esc(data.transport)}</code> • Discovered: <b>${data.tool_count} tools</b></div>
+      <table>
+        <thead><tr><th>Tool Name</th><th>Access</th><th>Description</th><th>Input Schema</th></tr></thead>
+        <tbody>
+          ${data.tools.map(t => `
+            <tr>
+              <td><code>${esc(t.name)}</code></td>
+              <td><span class="pill ${t.access_mode === 'READ' ? 'cyan' : 'purple'}">${esc(t.access_mode)}</span></td>
+              <td>${esc(t.description)}</td>
+              <td><details><summary style="cursor:pointer;font-size:11px;">JSON Schema</summary><pre style="font-size:10px;max-width:340px;overflow:auto;background:#090f1d;padding:6px;border-radius:5px;">${esc(JSON.stringify(t.input_schema, null, 2))}</pre></details></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  } catch (e) {
+    document.getElementById("modalBody").innerHTML = `<div class="pill err">${esc(e.message)}</div>`;
+  }
+}
+
+async function openKbModal() {
+  showModal("Local AI Research Knowledge Base (Retrieved via MCP)", `<div class="empty">Querying KB via MCP...</div>`);
+  try {
+    const data = await fetchJson("/api/kb/documents");
+    document.getElementById("modalBody").innerHTML = `
+      <div style="margin-bottom:10px;color:var(--muted);">Documents: <b>${data.document_count} PDFs</b> • Total Pages: <b>${data.total_pages} pages</b></div>
+      <table>
+        <thead><tr><th>Doc ID</th><th>Title</th><th>Year</th><th>Pages</th><th>Sections</th><th>Topics</th></tr></thead>
+        <tbody>
+          ${data.documents.map(d => `
+            <tr>
+              <td><code>${esc(d.doc_id)}</code></td>
+              <td><b>${esc(d.title)}</b><div style="font-size:11px;color:var(--muted);">${esc(d.source_file)}</div></td>
+              <td>${d.year}</td>
+              <td>${d.page_count}</td>
+              <td>${d.section_count}</td>
+              <td style="font-size:11px;color:#cbd5e1;">${esc((d.topics || []).slice(0,5).join(", "))}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  } catch (e) {
+    document.getElementById("modalBody").innerHTML = `<div class="pill err">${esc(e.message)}</div>`;
+  }
+}
+
+function openDiagramModal() {
+  showModal("System Architecture Diagram", `
+    <div style="margin-bottom:10px;display:flex;gap:8px;">
+      <a class="ghost-btn" href="/api/architecture/svg" target="_blank">Open SVG</a>
+      <a class="ghost-btn" href="/api/architecture/png" target="_blank">Open PNG</a>
+      <a class="ghost-btn" href="/api/architecture/pdf" target="_blank">Download PDF</a>
+    </div>
+    <img src="/api/architecture/png?t=${Date.now()}" alt="Architecture Diagram" />
+  `);
+}
+
+init();
+</script>
+</body>
+</html>

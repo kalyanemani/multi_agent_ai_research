@@ -1,0 +1,17 @@
+services:
+  research-review:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-auto}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - CONFIDENCE_THRESHOLD=${CONFIDENCE_THRESHOLD:-0.72}
+      - MAX_REVISIONS=${MAX_REVISIONS:-2}
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -76,32 +76,62 @@ flowchart LR
 
 ## Quick Start (Single Command)
 
-### 1. Prerequisites
-- Python **3.10+** (tested on Python 3.12.8)
-- *(Optional, zero-cost LLM + dense embeddings)* [Ollama](https://ollama.com/) running locally with `qwen2.5:3b` (chat) and `bge-m3` (1024-dim embeddings for ChromaDB Hybrid RAG) **OR** a free Groq API key (`GROQ_API_KEY`). If neither is configured, the system still runs offline via BM25 fallback + deterministic grounded fallback.
+No API key is committed to this repository. Anyone who clones the repo can run it at **zero cost** using **any of the 3 options below**:
 
-### 2. Install & Run
-
+### Step 1 — Clone, Create Environment & Install Dependencies
 ```bash
-# Create and activate virtual environment
+git clone https://github.com/kalyanemani/multi_agent_ai_research.git
+cd multi_agent_ai_research
+
 python -m venv .venv
 # Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 # macOS / Linux:
 # source .venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
+```
 
-# (Optional) copy env config to customize model/thresholds
-cp .env.example .env
+### Step 2 — Choose Your Zero-Cost LLM & Retrieval Mode
 
-# (Optional) build persistent ChromaDB vector index using local Ollama bge-m3
-# (Skip this step to use automatic BM25 fallback!)
-# ollama pull bge-m3
-# python -c "from app.core.config import settings; from mcp_server.kb_index import KnowledgeBaseIndex; KnowledgeBaseIndex(settings.pdf_dir, settings.index_file, settings.chroma_dir).build_chroma_vectors()"
+#### Option A: 100% Local with Ollama + `bge-m3` Hybrid RAG *(No API Key Needed)*
+1. Install [Ollama](https://ollama.com/) and verify it is running (`ollama --version`).
+2. Pull the exact tested local models *(note: `bge-m3` is an Ollama model, **not** a pip package)*:
+   ```bash
+   ollama pull qwen2.5:3b   # 3.1B Q4_K_M local chat/agent LLM
+   ollama pull bge-m3       # 566.7M F16 GGUF, 1024-dim dense embeddings (for ChromaDB)
+   ```
+3. Verify both models are present:
+   ```bash
+   ollama list
+   ```
+4. Build the persistent **ChromaDB** vector index (`knowledge_base/chroma_db/`) from the 6 PDFs:
+   ```bash
+   python -c "from app.core.config import settings; from mcp_server.kb_index import KnowledgeBaseIndex; print(KnowledgeBaseIndex(settings.pdf_dir, settings.index_file, settings.chroma_dir).build_chroma_vectors())"
+   ```
+   Expected output: `{'indexed': True, 'vector_db': 'chromadb', 'embedding_model': 'bge-m3', 'dimension': 1024, 'count': 28, ...}`.
+5. Copy `.env.example` to `.env` (defaults already point to `http://127.0.0.1:11434`, `qwen2.5:3b`, and `bge-m3`). In the Streamlit sidebar, set **Provider Mode** to **`ollama`** (or **`auto`**).
 
-# Start the full Streamlit UI with ONE command (primary UI)
+#### Option B: Fast Free Cloud Inference with Your Own Groq API Key
+1. Create a free API key at [console.groq.com](https://console.groq.com) (free tier — no paid service required).
+2. Provide your key in **either** way (never commit `.env` to Git):
+   - **Via `.env` file:**
+     ```bash
+     cp .env.example .env
+     # Open .env and set:
+     # GROQ_API_KEY=your_free_groq_key_here
+     # GROQ_MODEL=openai/gpt-oss-20b
+     ```
+   - **OR directly in the UI:** Leave `.env` untouched, start Streamlit, open **`Configure Provider`** in the sidebar, and paste your key into the masked **Groq API Key** box.
+3. In the Streamlit sidebar, select **Provider Mode = `groq`** *(the dropdown auto-detects all active chat models on your key, e.g., `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`)*.
+4. *(Optional)* Pair with **Option A's `ollama pull bge-m3` + ChromaDB index command** to combine fast Groq LLM reasoning with local `bge-m3` ChromaDB Hybrid RAG — otherwise retrieval seamlessly falls back to `bm25_fallback`.
+
+#### Option C: Instant Zero-Setup Offline Mode *(No Ollama, No Groq Key)*
+- Skip Step 2 completely and go straight to Step 3!
+- The app automatically runs the real **LangGraph `StateGraph`**, real **stdio MCP server (all 6 tools)**, **BM25 retrieval (`bm25_fallback`)**, **SQLite HITL approvals**, and **all 5 test scenarios** using the transparently labeled `fallback:deterministic-grounded-v1` engine.
+
+### Step 3 — Start the Application (Single Command)
+```bash
 streamlit run streamlit_app.py
 ```
 

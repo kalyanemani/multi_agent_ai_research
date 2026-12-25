@@ -14,6 +14,8 @@ Integrates directly with:
 from __future__ import annotations
 
 import asyncio
+import hmac
+import html
 import json
 import sys
 import threading
@@ -519,8 +521,13 @@ FSM_ORDER = [
 
 
 # ---------------------------------------------------------------------------
-# Helpers (Windows ProactorEventLoop safe for stdio MCP subprocesses)
+# Helpers (HTML escaping, auth check, Windows ProactorEventLoop for MCP stdio)
 # ---------------------------------------------------------------------------
+def esc(value: Any) -> str:
+    """HTML-escape any dynamic text before rendering inside unsafe_allow_html blocks (CWE-79 fix)."""
+    return html.escape(str(value if value is not None else ""), quote=True)
+
+
 def run_async(coro):
     if sys.platform == "win32":
         loop = asyncio.ProactorEventLoop()
@@ -677,7 +684,7 @@ def state_pill_html(state: str) -> str:
         cls = "pill-err"
     else:
         cls = "pill-dark"
-    return f'<span class="pill {cls}">{state}</span>'
+    return f'<span class="pill {cls}">{esc(state)}</span>'
 
 
 def render_fsm_bar(snap: dict[str, Any]) -> None:
@@ -721,6 +728,29 @@ for key, default in [
 
 db = get_db()
 
+# Optional Access Passcode Gate (CWE-306 defense when APP_PASSCODE is configured)
+_configured_passcode = settings.app_passcode.strip()
+if _configured_passcode and not st.session_state.get("authenticated"):
+    st.markdown(
+        """
+        <div class="hero">
+          <div>
+            <div class="hero-title">Multi-Agent AI Research Review System</div>
+            <div class="hero-sub">Protected Workspace — Enter your configured APP_PASSCODE to continue</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    entered = st.text_input("Access Passcode", type="password", key="login_passcode")
+    if st.button("Sign In", type="primary"):
+        if entered and hmac.compare_digest(entered, _configured_passcode):
+            st.session_state["authenticated"] = True
+            st.rerun()
+        else:
+            st.error("Invalid passcode.")
+    st.stop()
+
 # ---------------------------------------------------------------------------
 # Dark Teal Sidebar (All Headings Explicitly Styled Crisp Aqua/White)
 # ---------------------------------------------------------------------------
@@ -752,8 +782,8 @@ with st.sidebar:
         gq_txt = f"Ready ({len(probe['groq_models'])})" if probe.get("groq_reachable") else ("Set" if probe["groq_configured"] else "Not set")
         st.markdown(
             f"""
-            <div class="status-row"><span>Local Ollama</span><b>{ol_txt}</b></div>
-            <div class="status-row"><span>Groq Free Tier</span><b>{gq_txt}</b></div>
+            <div class="status-row"><span>Local Ollama</span><b>{esc(ol_txt)}</b></div>
+            <div class="status-row"><span>Groq Free Tier</span><b>{esc(gq_txt)}</b></div>
             <div class="status-row" style="border-bottom:none;"><span>Storage</span><b>SQLite WAL</b></div>
             """,
             unsafe_allow_html=True,
@@ -916,11 +946,11 @@ if snap:
         f"""
         <div class="white-card">
           <div class="sec-label">Active Workflow Status</div>
-          <span class="pill pill-dark">{snap["run_id"]}</span>
+          <span class="pill pill-dark">{esc(snap["run_id"])}</span>
           {state_pill_html(snap["state"])}
-          <span class="pill pill-read">LLM: {provs}</span>
-          <span class="pill">Threshold: {snap["confidence_threshold"]:.2f}</span>
-          <h4 style="margin:8px 0 4px 0;color:#072C31;">{snap['question']}</h4>
+          <span class="pill pill-read">LLM: {esc(provs)}</span>
+          <span class="pill">Threshold: {float(snap["confidence_threshold"]):.2f}</span>
+          <h4 style="margin:8px 0 4px 0;color:#072C31;">{esc(snap['question'])}</h4>
         </div>
         """,
         unsafe_allow_html=True,
@@ -951,10 +981,10 @@ if snap:
         st.markdown(
             f"""
             <div class="report-paper" style="margin-top:10px;">
-              <span class="pill {top_cls}">{top_lbl}</span>
-              <span class="pill pill-dark">Confidence: {rep_top["confidence_score"]:.2f} ({rep_top["confidence_label"]})</span>
-              <h4 style="margin:8px 0 4px 0;color:#072C31;">{rep_top['title']}</h4>
-              <p style="margin:0;color:#0A2428;font-size:14px;line-height:1.55;">{rep_top['executive_summary']}</p>
+              <span class="pill {top_cls}">{esc(top_lbl)}</span>
+              <span class="pill pill-dark">Confidence: {float(rep_top["confidence_score"]):.2f} ({esc(rep_top["confidence_label"])})</span>
+              <h4 style="margin:8px 0 4px 0;color:#072C31;">{esc(rep_top['title'])}</h4>
+              <p style="margin:0;color:#0A2428;font-size:14px;line-height:1.55;">{esc(rep_top['executive_summary'])}</p>
               <p style="margin:8px 0 0 0;color:#2E5358;font-size:12px;">Open the <b>Final Report</b> tab below for full cited sections, comparison table, unresolved questions, and downloads.</p>
             </div>
             """,
@@ -971,11 +1001,11 @@ if snap:
             f"""
             <div class="hitl-box">
               <span class="pill pill-warn">HUMAN APPROVAL REQUIRED</span>
-              <span class="pill pill-dark">{gate}</span>
-              <span class="pill">{pending_appr['approval_id']}</span>
+              <span class="pill pill-dark">{esc(gate)}</span>
+              <span class="pill">{esc(pending_appr['approval_id'])}</span>
               <span style="font-size:12px;color:#92400E;font-weight:700;">Persisted in SQLite — survives server restart</span>
-              <h4>{pending_appr['reason']}</h4>
-              <p>{pending_appr['summary']}</p>
+              <h4>{esc(pending_appr['reason'])}</h4>
+              <p>{esc(pending_appr['summary'])}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -988,14 +1018,14 @@ if snap:
                 cc1, cc2 = st.columns(2)
                 with cc1:
                     st.markdown(
-                        f'<div class="conflict-card"><span class="pill pill-err">Source A: {cf["source_a"]}</span>'
-                        f'<p style="margin:6px 0 0 0;font-size:13px;">{cf["position_a"]}</p></div>',
+                        f'<div class="conflict-card"><span class="pill pill-err">Source A: {esc(cf["source_a"])}</span>'
+                        f'<p style="margin:6px 0 0 0;font-size:13px;">{esc(cf["position_a"])}</p></div>',
                         unsafe_allow_html=True,
                     )
                 with cc2:
                     st.markdown(
-                        f'<div class="conflict-card"><span class="pill pill-err">Source B: {cf["source_b"]}</span>'
-                        f'<p style="margin:6px 0 0 0;font-size:13px;">{cf["position_b"]}</p></div>',
+                        f'<div class="conflict-card"><span class="pill pill-err">Source B: {esc(cf["source_b"])}</span>'
+                        f'<p style="margin:6px 0 0 0;font-size:13px;">{esc(cf["position_b"])}</p></div>',
                         unsafe_allow_html=True,
                     )
                 st.caption(cf["explanation"])
@@ -1120,16 +1150,16 @@ with tab_plan:
             st.info("No plan recorded for this run yet.")
         else:
             scope_cls = "pill-ok" if plan["in_scope"] else "pill-err"
-            tools_html = "".join(f'<span class="pill pill-read">{t}</span>' for t in plan.get("selected_tools", []))
-            risks_html = "".join(f'<span class="pill pill-warn">Risk: {rf}</span>' for rf in plan.get("risk_flags", []))
+            tools_html = "".join(f'<span class="pill pill-read">{esc(t)}</span>' for t in plan.get("selected_tools", []))
+            risks_html = "".join(f'<span class="pill pill-warn">Risk: {esc(rf)}</span>' for rf in plan.get("risk_flags", []))
             st.markdown(
                 f"""
                 <div class="white-card">
                   <div class="sec-label">Planner Agent Output</div>
                   <span class="pill {scope_cls}">In Scope: {"YES" if plan["in_scope"] else "NO"}</span>
                   {tools_html}{risks_html}
-                  <p style="margin:8px 0 4px 0;"><b>Research Intent:</b> {plan['research_intent']}</p>
-                  <p style="margin:0;color:#2E5358;"><b>Reasoning:</b> {plan['reasoning_summary']}</p>
+                  <p style="margin:8px 0 4px 0;"><b>Research Intent:</b> {esc(plan['research_intent'])}</p>
+                  <p style="margin:0;color:#2E5358;"><b>Reasoning:</b> {esc(plan['reasoning_summary'])}</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -1155,11 +1185,11 @@ with tab_evidence:
                 f"""
                 <div class="white-card">
                   <div class="sec-label">Independent Critic Audit</div>
-                  <span class="pill {vcls}">Verdict: {v}</span>
-                  <span class="pill pill-dark">Confidence: {critic["confidence_score"]:.2f}</span>
-                  <span class="pill">Threshold: {snap["confidence_threshold"]:.2f}</span>
-                  <span class="pill">Revision: {snap["revision_count"]}/{snap["max_revisions"]}</span>
-                  <p style="margin:8px 0 0 0;"><b>Rationale:</b> {critic['rationale']}</p>
+                  <span class="pill {vcls}">Verdict: {esc(v)}</span>
+                  <span class="pill pill-dark">Confidence: {float(critic["confidence_score"]):.2f}</span>
+                  <span class="pill">Threshold: {float(snap["confidence_threshold"]):.2f}</span>
+                  <span class="pill">Revision: {int(snap["revision_count"])}/{int(snap["max_revisions"])}</span>
+                  <p style="margin:8px 0 0 0;"><b>Rationale:</b> {esc(critic['rationale'])}</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -1183,18 +1213,18 @@ with tab_evidence:
                     ok = aud["supported"] and aud["citation_valid"]
                     aud_badge = f'<span class="pill {"pill-ok" if ok else "pill-err"}">{"✓ VERIFIED" if ok else "⚠ ISSUE"}</span>'
                 cits_html = "".join(
-                    f'<div class="quote-box"><b>[{ct["doc_id"]} {ct["section_id"]}, {ct["page_range"]}]</b> '
-                    f'<i>({ct["stance"]})</i> — "{ct["verbatim_quote"]}"</div>'
+                    f'<div class="quote-box"><b>[{esc(ct["doc_id"])} {esc(ct["section_id"])}, {esc(ct["page_range"])}]</b> '
+                    f'<i>({esc(ct["stance"])})</i> — "{esc(ct["verbatim_quote"])}"</div>'
                     for ct in cl.get("citations", [])
                 )
-                issue_html = f'<p style="margin:6px 0 0 0;color:#7F1D1D;font-size:12px;">Critic note: {aud["issue"]}</p>' if (aud and aud.get("issue")) else ""
+                issue_html = f'<p style="margin:6px 0 0 0;color:#7F1D1D;font-size:12px;">Critic note: {esc(aud["issue"])}</p>' if (aud and aud.get("issue")) else ""
                 st.markdown(
                     f"""
                     <div class="white-card">
-                      <span class="pill pill-dark">{cl["claim_id"]}</span>
-                      <span class="pill">{cl["evidence_strength"].upper()}</span>
+                      <span class="pill pill-dark">{esc(cl["claim_id"])}</span>
+                      <span class="pill">{esc(str(cl["evidence_strength"]).upper())}</span>
                       {aud_badge}
-                      <p style="margin:6px 0 4px 0;color:#0A2428;">{cl["statement"]}</p>
+                      <p style="margin:6px 0 4px 0;color:#0A2428;">{esc(cl["statement"])}</p>
                       {cits_html}
                       {issue_html}
                     </div>
@@ -1255,10 +1285,10 @@ with tab_report:
         st.markdown(
             f"""
             <div class="report-paper">
-              <span class="pill {pub_cls}">{pub_lbl}</span>
-              <span class="pill pill-dark">Confidence: {rep["confidence_score"]:.2f} ({rep["confidence_label"]})</span>
-              <h2 style="margin:8px 0 4px 0;color:#0B3B40;">{rep['title']}</h2>
-              <p style="margin:0;color:#2E5358;font-size:13px;">{rep['verdict_basis']}</p>
+              <span class="pill {pub_cls}">{esc(pub_lbl)}</span>
+              <span class="pill pill-dark">Confidence: {float(rep["confidence_score"]):.2f} ({esc(rep["confidence_label"])})</span>
+              <h2 style="margin:8px 0 4px 0;color:#0B3B40;">{esc(rep['title'])}</h2>
+              <p style="margin:0;color:#2E5358;font-size:13px;">{esc(rep['verdict_basis'])}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1356,7 +1386,7 @@ with tab_mcp:
                 for t in tools:
                     mode_cls = "pill-read" if t["access_mode"] == "READ" else "pill-write"
                     with st.expander(f"{t['name']}  [{t['access_mode']}]"):
-                        st.markdown(f'<span class="pill {mode_cls}">{t["access_mode"]}</span> {t["description"]}', unsafe_allow_html=True)
+                        st.markdown(f'<span class="pill {mode_cls}">{esc(t["access_mode"])}</span> {esc(t["description"])}', unsafe_allow_html=True)
                         st.json(t["input_schema"])
             with col_b:
                 st.markdown(f"##### PDF Knowledge Base ({kb['document_count']} Docs / {kb['total_pages']} Pages)")

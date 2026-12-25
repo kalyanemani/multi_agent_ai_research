@@ -14,9 +14,11 @@ All diagnostic logs go strictly to stderr so stdout remains clean JSON-RPC 2.0.
 """
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -261,60 +263,100 @@ def request_human_approval(
     })
 
 
+RUN_ID_RE = re.compile(r"^run-[a-f0-9]{10}$")
+APPROVAL_ID_RE = re.compile(r"^appr-[a-f0-9]{10}$")
+MAX_REPORT_BYTES = 512_000
+
+
+def _verify_internal_auth(auth_token: str = "") -> None:
+    """When MCP_INTERNAL_AUTH_TOKEN is configured, enforce constant-time token check."""
+    expected = os.environ.get("MCP_INTERNAL_AUTH_TOKEN", "").strip()
+    if expected and not hmac.compare_digest(auth_token.strip(), expected):
+        raise PermissionError("Publish blocked: invalid MCP internal authorization token.")
+
+
 @mcp.tool()
 def save_research_report(
     run_id: str,
     approval_id: str,
     report_json: str | dict[str, Any],
+    auth_token: str = "",
 ) -> str:
     """[WRITE - APPROVAL GATED] Persist the final research report to disk and SQLite.
 
-    HARD GUARD: This tool independently verifies in SQLite that `approval_id` belongs to
-    `run_id`, has gate_type == 'PUBLISH_REPORT', and has status == 'APPROVED'. Any attempt
-    to publish without explicit human approval is rejected.
+    HARD GUARD: Independently validates authorization token (if configured), run/approval
+    ID format, path containment, payload size, and SQLite state verifying `approval_id`
+    belongs to `run_id`, has gate_type == 'PUBLISH_REPORT', status == 'APPROVED', and a
+    recorded human decision timestamp.
     """
-    appr = db.get_approval(approval_id=approval_id.strip())
+    _verify_internal_auth(auth_token)
+
+    clean_run_id = run_id.strip()
+    clean_approval_id = approval_id.strip()
+    if not RUN_ID_RE.fullmatch(clean_run_id):
+        raise ValueError(f"Publish blocked: invalid run_id format '{run_id}'.")
+    if not APPROVAL_ID_RE.fullmatch(clean_approval_id):
+        raise PermissionError(f"Publish blocked: invalid approval_id format '{approval_id}'.")
+
+    run_rec = db.get_run(clean_run_id)
+    if run_rec is None:
+        raise PermissionError(f"Publish blocked: run_id '{clean_run_id}' does not exist.")
+
+    appr = db.get_approval(approval_id=clean_approval_id)
     if appr is None:
-        raise PermissionError(f"Publish blocked: approval_id '{approval_id}' does not exist.")
-    if appr["run_id"] != run_id:
-        raise PermissionError(f"Publish blocked: approval_id '{approval_id}' belongs to another run.")
+        raise PermissionError(f"Publish blocked: approval_id '{clean_approval_id}' does not exist.")
+    if appr["run_id"] != clean_run_id:
+        raise PermissionError(f"Publish blocked: approval_id '{clean_approval_id}' belongs to another run.")
     if appr["gate_type"] != ApprovalGateType.PUBLISH_REPORT.value:
         raise PermissionError(
             f"Publish blocked: approval gate_type is '{appr['gate_type']}', required 'PUBLISH_REPORT'."
         )
-    if appr["status"] != ApprovalDecision.APPROVED.value:
+    if appr["status"] != ApprovalDecision.APPROVED.value or not appr.get("decided_at"):
         raise PermissionError(
-            f"Publish blocked: approval status is '{appr['status']}', required 'APPROVED'."
+            f"Publish blocked: approval status is '{appr['status']}', required 'APPROVED' with human decision timestamp."
         )
 
     try:
-        raw_report = report_json if isinstance(report_json, dict) else json.loads(report_json)
+        if isinstance(report_json, dict):
+            serialized = json.dumps(report_json, ensure_ascii=False)
+            if len(serialized.encode("utf-8")) > MAX_REPORT_BYTES:
+                raise ValueError(f"Report payload exceeds maximum size of {MAX_REPORT_BYTES} bytes.")
+            raw_report = report_json
+        else:
+            if len(report_json.encode("utf-8")) > MAX_REPORT_BYTES:
+                raise ValueError(f"Report payload exceeds maximum size of {MAX_REPORT_BYTES} bytes.")
+            raw_report = json.loads(report_json)
+            if not isinstance(raw_report, dict):
+                raise ValueError("Report JSON payload must be a JSON object.")
         validated = FinalReport.model_validate(raw_report)
     except Exception as exc:
         raise ValueError(f"Invalid report payload: {exc}") from exc
 
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    md_path = REPORTS_DIR / f"{run_id}.md"
-    json_path = REPORTS_DIR / f"{run_id}.json"
+    reports_root = REPORTS_DIR.resolve()
+    reports_root.mkdir(parents=True, exist_ok=True)
+    md_path = (reports_root / f"{clean_run_id}.md").resolve()
+    json_path = (reports_root / f"{clean_run_id}.json").resolve()
+    md_path.relative_to(reports_root)
+    json_path.relative_to(reports_root)
 
-    md_text = _render_report_markdown(validated, run_id=run_id, approval_id=approval_id)
+    md_text = _render_report_markdown(validated, run_id=clean_run_id, approval_id=clean_approval_id)
     md_path.write_text(md_text, encoding="utf-8")
     json_path.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
 
     rec = db.record_report(
-        run_id=run_id,
-        approval_id=approval_id,
+        run_id=clean_run_id,
+        approval_id=clean_approval_id,
         title=validated.title,
         confidence_score=validated.confidence_score,
         file_path_md=str(md_path),
         file_path_json=str(json_path),
     )
-    logger.info("Saved approved report %s for run %s (approval %s)", rec["report_id"], run_id, approval_id)
+    logger.info("Saved approved report %s for run %s (approval %s)", rec["report_id"], clean_run_id, clean_approval_id)
     return _json_str({
         "saved": True,
         "report_id": rec["report_id"],
-        "run_id": run_id,
-        "approval_id": approval_id,
+        "run_id": clean_run_id,
+        "approval_id": clean_approval_id,
         "file_path_md": str(md_path),
         "file_path_json": str(json_path),
         "saved_at": utc_now_iso(),

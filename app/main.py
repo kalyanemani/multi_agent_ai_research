@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
-from app.core.config import BASE_DIR, settings
 from app.core.concurrency import job_manager, rw_lanes
+from app.core.config import BASE_DIR, settings
 from app.core.schemas import ApprovalDecisionRequest, RunCreateRequest, WorkflowState
 from app.llm.client import LLMClient
 from app.orchestrator.engine import OrchestratorEngine
@@ -25,12 +29,70 @@ app = FastAPI(
     description="Multi-Agent AI Research Review System with genuine MCP stdio client-server architecture and persistent SQLite HITL approvals.",
 )
 
+# Restrict CORS strictly to configured local origins (CWE-942 fix)
+_allowed_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
+
+# Security & Rate-Limiting Guards (CWE-306 & CWE-770 fixes)
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+_rate_lock = threading.Lock()
+_request_timestamps: dict[str, deque[float]] = defaultdict(deque)
+_ACTIVE_STATES = {"CREATED", "PLANNING", "RESEARCHING", "CRITIQUING", "REPORTING", "PUBLISHING"}
+
+
+def require_auth(request: Request) -> None:
+    """Authenticate critical endpoints via APP_API_KEY (or restrict to loopback when unset)."""
+    configured_key = settings.app_api_key.strip()
+    if configured_key:
+        provided = request.headers.get("X-API-Key", "").strip()
+        if not provided:
+            auth_hdr = request.headers.get("Authorization", "").strip()
+            if auth_hdr.lower().startswith("bearer "):
+                provided = auth_hdr[7:].strip()
+        if not provided or not hmac.compare_digest(provided, configured_key):
+            raise HTTPException(status_code=401, detail="Unauthorized: valid X-API-Key or Bearer token required.")
+        return
+
+    client_host = request.client.host if request.client else ""
+    if client_host not in _LOOPBACK_HOSTS:
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden: non-loopback access requires APP_API_KEY to be configured.",
+        )
+
+
+def enforce_rate_limit(request: Request, cost: int = 1) -> None:
+    """Sliding-window per-client rate limiter + concurrent active-run cap."""
+    client_host = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    window = 60.0
+    limit = settings.rate_limit_per_minute
+
+    with _rate_lock:
+        q = _request_timestamps[client_host]
+        while q and (now - q[0]) > window:
+            q.popleft()
+        if len(q) + cost > limit:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded ({limit} workflow requests per minute). Please wait and retry.",
+            )
+        for _ in range(cost):
+            q.append(now)
+
+    active_runs = sum(1 for r in db.list_runs(limit=50) if r["state"] in _ACTIVE_STATES)
+    if active_runs + cost > settings.max_active_runs:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many concurrent active runs (limit={settings.max_active_runs}). Wait for running jobs to finish.",
+        )
+
 
 db = Database()
 llm = LLMClient()
@@ -55,7 +117,7 @@ async def health():
     return {
         "status": "ok",
         "version": settings.app_version,
-        "database_path": str(db.db_path),
+        "auth_required": bool(settings.app_api_key.strip()),
         "llm": llm_status,
         "defaults": {
             "confidence_threshold": settings.confidence_threshold,
@@ -68,7 +130,7 @@ async def health():
     }
 
 
-@app.get("/api/mcp/tools")
+@app.get("/api/mcp/tools", dependencies=[Depends(require_auth)])
 async def list_mcp_tools():
     try:
         tools = await engine.discover_mcp_tools()
@@ -77,7 +139,7 @@ async def list_mcp_tools():
         raise HTTPException(status_code=500, detail=f"MCP discovery failed: {exc}") from exc
 
 
-@app.get("/api/kb/documents")
+@app.get("/api/kb/documents", dependencies=[Depends(require_auth)])
 async def list_kb_documents():
     try:
         return await engine.get_kb_overview()
@@ -163,8 +225,9 @@ async def list_presets():
     }
 
 
-@app.post("/api/runs", status_code=201)
-async def create_run(req: RunCreateRequest):
+@app.post("/api/runs", status_code=201, dependencies=[Depends(require_auth)])
+async def create_run(req: RunCreateRequest, request: Request):
+    enforce_rate_limit(request, cost=1)
     run = db.create_run(
         question=req.question.strip(),
         confidence_threshold=(
@@ -184,7 +247,7 @@ async def create_run(req: RunCreateRequest):
     return db.get_full_run_snapshot(run["run_id"])
 
 
-@app.get("/api/runs")
+@app.get("/api/runs", dependencies=[Depends(require_auth)])
 async def list_runs(limit: int = Query(default=40, ge=1, le=200)):
     runs = db.list_runs(limit=limit)
     pending = db.list_approvals(status="PENDING")
@@ -194,7 +257,7 @@ async def list_runs(limit: int = Query(default=40, ge=1, le=200)):
     return {"runs": runs}
 
 
-@app.get("/api/runs/{run_id}")
+@app.get("/api/runs/{run_id}", dependencies=[Depends(require_auth)])
 async def get_run(run_id: str):
     snap = db.get_full_run_snapshot(run_id)
     if not snap:
@@ -202,7 +265,7 @@ async def get_run(run_id: str):
     return snap
 
 
-@app.get("/api/runs/{run_id}/stream")
+@app.get("/api/runs/{run_id}/stream", dependencies=[Depends(require_auth)])
 async def stream_run(run_id: str):
     """Server-Sent Events endpoint streaming live trace updates and run snapshots."""
     if not db.get_run(run_id):
@@ -241,12 +304,12 @@ async def stream_run(run_id: str):
     )
 
 
-@app.get("/api/approvals")
+@app.get("/api/approvals", dependencies=[Depends(require_auth)])
 async def list_approvals(status: Optional[str] = None):
     return {"approvals": db.list_approvals(status=status)}
 
 
-@app.post("/api/runs/{run_id}/approvals/{approval_id}/decide")
+@app.post("/api/runs/{run_id}/approvals/{approval_id}/decide", dependencies=[Depends(require_auth)])
 async def decide_approval(run_id: str, approval_id: str, body: ApprovalDecisionRequest):
     try:
         snap = await engine.submit_human_decision(
@@ -263,12 +326,16 @@ async def decide_approval(run_id: str, approval_id: str, body: ApprovalDecisionR
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@app.get("/api/runs/{run_id}/report/markdown")
+@app.get("/api/runs/{run_id}/report/markdown", dependencies=[Depends(require_auth)])
 async def download_report_markdown(run_id: str):
     reports = db.list_reports(run_id=run_id)
     if not reports:
         raise HTTPException(status_code=404, detail="No approved published report exists for this run yet.")
-    path = Path(reports[0]["file_path_md"])
+    path = Path(reports[0]["file_path_md"]).resolve()
+    try:
+        path.relative_to(settings.reports_dir.resolve())
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Invalid report path.") from exc
     if not path.exists():
         raise HTTPException(status_code=404, detail="Report file missing on disk.")
     return PlainTextResponse(
@@ -277,12 +344,16 @@ async def download_report_markdown(run_id: str):
     )
 
 
-@app.get("/api/runs/{run_id}/report/json")
+@app.get("/api/runs/{run_id}/report/json", dependencies=[Depends(require_auth)])
 async def download_report_json(run_id: str):
     reports = db.list_reports(run_id=run_id)
     if not reports:
         raise HTTPException(status_code=404, detail="No approved published report exists for this run yet.")
-    path = Path(reports[0]["file_path_json"])
+    path = Path(reports[0]["file_path_json"]).resolve()
+    try:
+        path.relative_to(settings.reports_dir.resolve())
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Invalid report path.") from exc
     if not path.exists():
         raise HTTPException(status_code=404, detail="Report file missing on disk.")
     return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
@@ -306,13 +377,14 @@ async def get_architecture_diagram(fmt: str):
 # ---------------------------------------------------------------------------
 # Async Jobs, Parallel Read/Write Lanes & Multi-Processing Endpoints
 # ---------------------------------------------------------------------------
-@app.get("/api/concurrency/status")
+@app.get("/api/concurrency/status", dependencies=[Depends(require_auth)])
 async def concurrency_status():
     return job_manager.get_pool_info()
 
 
-@app.post("/api/jobs", status_code=202)
-async def enqueue_async_job(req: RunCreateRequest):
+@app.post("/api/jobs", status_code=202, dependencies=[Depends(require_auth)])
+async def enqueue_async_job(req: RunCreateRequest, request: Request):
+    enforce_rate_limit(request, cost=1)
     run = db.create_run(
         question=req.question.strip(),
         confidence_threshold=(
@@ -337,10 +409,11 @@ async def enqueue_async_job(req: RunCreateRequest):
     return {"job": job, "run_id": run["run_id"]}
 
 
-@app.post("/api/jobs/batch", status_code=202)
-async def enqueue_batch_jobs(reqs: list[RunCreateRequest]):
+@app.post("/api/jobs/batch", status_code=202, dependencies=[Depends(require_auth)])
+async def enqueue_batch_jobs(reqs: list[RunCreateRequest], request: Request):
     if not reqs or len(reqs) > 6:
         raise HTTPException(status_code=400, detail="Batch must contain between 1 and 6 requests.")
+    enforce_rate_limit(request, cost=len(reqs))
     pairs = []
     for req in reqs:
         run = db.create_run(
@@ -367,12 +440,12 @@ async def enqueue_batch_jobs(reqs: list[RunCreateRequest]):
     return {"submitted": len(jobs), "jobs": jobs}
 
 
-@app.get("/api/jobs")
+@app.get("/api/jobs", dependencies=[Depends(require_auth)])
 async def list_async_jobs(limit: int = Query(default=40, ge=1, le=200)):
     return {"jobs": db.list_async_jobs(limit=limit), "pool": job_manager.get_pool_info()}
 
 
-@app.get("/api/jobs/{job_id}")
+@app.get("/api/jobs/{job_id}", dependencies=[Depends(require_auth)])
 async def get_async_job(job_id: str):
     job = db.get_async_job(job_id)
     if not job:
@@ -380,8 +453,9 @@ async def get_async_job(job_id: str):
     return job
 
 
-@app.post("/api/kb/reindex")
-async def reindex_kb_multiprocess():
+@app.post("/api/kb/reindex", dependencies=[Depends(require_auth)])
+async def reindex_kb_multiprocess(request: Request):
+    enforce_rate_limit(request, cost=1)
     kb = KnowledgeBaseIndex(pdf_dir=settings.pdf_dir, index_path=settings.index_file)
     stats = await rw_lanes.run_threaded_read(kb.rebuild, True)
     return stats

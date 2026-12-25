@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     hybrid_enabled: bool = Field(default=True)
     reports_output_dir: str = Field(default="outputs/reports")
 
+    # Optional local/deployment security controls (loopback-only by default when empty)
+    app_api_key: str = Field(default="")
+    app_passcode: str = Field(default="")
+    cors_origins: str = Field(
+        default="http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8501,http://localhost:8501"
+    )
+    max_active_runs: int = Field(default=5, ge=1, le=50)
+    rate_limit_per_minute: int = Field(default=20, ge=1, le=300)
+
     # App metadata
     app_title: str = "Multi-Agent AI Research Review System (MCP)"
     app_version: str = "1.0.0"
